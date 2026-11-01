@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101b17">
+  <meta name="description" content="Karhutla Guardian — sistem peringatan dini kebakaran lahan dan pemantauan lingkungan Balai Gadang, Sungai Bangek, Padang.">
+  <title>Karhutla Guardian | Early Warning & Environmental Monitoring</title>
+
+  <style>
+    :root {
+      --bg: #0b1512;
+      --surface: #13221c;
+      --surface2: #192c23;
+      --text: #eff8f1;
+      --muted: #a9bdb0;
+      --line: rgba(218,239,222,.13);
+      --green: #75d69a;
+      --gold: #edc875;
+      --orange: #ff9c68;
+      --red: #ff7777;
+      --blue: #83c6ee;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 0%, rgba(54,132,84,.22), transparent 32rem),
+        radial-gradient(circle at 100% 18%, rgba(171,104,45,.13), transparent 28rem),
+        var(--bg);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+      line-height: 1.55;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    .wrap {
+      width: min(1160px, calc(100% - 34px));
+      margin: auto;
+    }
+
+    header {
+      padding: 34px 0 28px;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      letter-spacing: .02em;
+    }
+
+    .brand-mark {
+      width: 48px;
+      height: 48px;
+      border-radius: 15px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, #244d35, #142a20);
+      border: 1px solid rgba(117,214,154,.35);
+      color: var(--green);
+      font-size: 1.55rem;
+    }
+
+    .brand small {
+      display: block;
+      color: var(--muted);
+      font-weight: 500;
+      font-size: .72rem;
+      letter-spacing: .1em;
+    }
+
+    .pilot {
+      font-size: .78rem;
+      color: #d6eadb;
+      border: 1px solid var(--line);
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: rgba(117,214,154,.07);
+    }
+
+    .hero {
+      padding: 46px 0 30px;
+      max-width: 850px;
+    }
+
+    .eyebrow {
+      color: var(--green);
+      font-size: .78rem;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      font-weight: 750;
+    }
+
+    h1 {
+      font-size: clamp(2.5rem, 7vw, 5.2rem);
+      line-height: 1.02;
+      letter-spacing: -.055em;
+      margin: 13px 0 16px;
+    }
+
+    h1 span {
+      color: var(--green);
+    }
+
+    .lead {
+      font-size: clamp(1rem, 2vw, 1.18rem);
+      color: var(--muted);
+      max-width: 760px;
+      margin: 0;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 11px;
+      flex-wrap: wrap;
+      margin-top: 24px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: .9rem;
+      border: 1px solid var(--line);
+    }
+
+    .btn-primary {
+      background: var(--green);
+      color: #102017;
+      border-color: var(--green);
+    }
+
+    .btn-secondary {
+      background: rgba(255,255,255,.035);
+      color: var(--text);
+    }
+
+    .notice {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 15px 17px;
+      margin: 10px 0 30px;
+      border: 1px solid rgba(237,200,117,.25);
+      border-radius: 15px;
+      background: rgba(237,200,117,.07);
+      color: #e8d9b4;
+      font-size: .88rem;
+    }
+
+    .notice strong {
+      color: #ffe3a2;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 26px 0 14px;
+    }
+
+    h2 {
+      font-size: 1.2rem;
+      margin: 0;
+    }
+
+    .section-title p {
+      color: var(--muted);
+      margin: 4px 0 0;
+      font-size: .88rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      min-height: 190px;
+      padding: 19px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: linear-gradient(
+        145deg,
+        rgba(25,44,35,.96),
+        rgba(16,30,24,.96)
+      );
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ico {
+      width: 43px;
+      height: 43px;
+      border-radius: 13px;
+      display: grid;
+      place-items: center;
+      background: rgba(117,214,154,.11);
+      color: var(--green);
+      font-size: 1.3rem;
+    }
+
+    .status {
+      font-size: .68rem;
+      border: 1px solid var(--line);
+      padding: 4px 8px;
+      border-radius: 999px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .status.demo {
+      color: var(--gold);
+      border-color: rgba(237,200,117,.3);
+    }
+
+    .card h3 {
+      font-size: 1.02rem;
+      margin: 14px 0 5px;
+    }
+
+    .card p {
+      font-size: .86rem;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .map-panel {
+      min-height: 235px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      overflow: hidden;
+      background:
+        linear-gradient(135deg, rgba(10,28,21,.72), rgba(17,39,29,.94)),
+        repeating-linear-gradient(
+          35deg,
+          transparent 0 34px,
+          rgba(117,214,154,.06) 35px 36px
+        );
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px;
+    }
+
+    .map-panel p {
+      color: var(--muted);
+      max-width: 560px;
+      margin: 7px 0 0;
+      font-size: .88rem;
+    }
+
+    .map-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .map-link {
+      color: var(--green);
+      font-weight: 700;
+      text-decoration: none;
+      font-size: .88rem;
+    }
+
+    .workflow {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .step {
+      padding: 15px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255,255,255,.025);
+    }
+
+    .step b {
+      display: block;
+      color: var(--green);
+      font-size: .82rem;
+      margin-bottom: 5px;
+    }
+
+    .step span {
+      font-size: .82rem;
+      color: var(--muted);
+    }
+
+    footer {
+      padding: 35px 0 42px;
+      color: #849b8d;
+      font-size: .8rem;
+      text-align: center;
+    }
+
+    @media(max-width:800px) {
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .workflow {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media(max-width:540px) {
+      header {
+        padding-top: 24px;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .map-foot {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .workflow {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header class="wrap">
+
+    <div class="nav">
+
+      <div class="brand">
+
+        <div class="brand-mark">♨</div>
+
+        <div>
+          KARHUTLA GUARDIAN
+          <small>EARLY WARNING & ENVIRONMENTAL MONITORING</small>
+        </div>
+
+      </div>
+
+      <div class="pilot">
+        PILOT AREA · BALAI GADANG, PADANG
+      </div>
+
+    </div>
+
+    <section class="hero">
+
+      <div class="eyebrow">
+        Protect the landscape · Detect earlier · Respond smarter
+      </div>
+
+      <h1>
+        Karhutla <span>Guardian</span>
+      </h1>
+
+      <p class="lead">
+        Sistem terpadu untuk pemantauan risiko kebakaran lahan,
+        kondisi vegetasi, kualitas udara, ketinggian air sungai,
+        dan laporan lapangan di kawasan Balai Gadang–Sungai Bangek,
+        Kota Padang.
+      </p>
+
+      <div class="hero-actions">
+
+        <a class="btn btn-primary" href="#monitoring">
+          Lihat modul pemantauan ↓
+        </a>
+
+        <a class="btn btn-secondary"
+           href="https://davyhendri74-crypto.github.io/balai-gadang-carbon/interactive_map.html"
+           target="_blank"
+           rel="noopener noreferrer">
+          Buka peta Balai Gadang ↗
+        </a>
+
+      </div>
+
+    </section>
+
+    <div class="notice">
+
+      <div>ⓘ</div>
+
+      <div>
+        <strong>Status pengembangan:</strong>
+        Halaman ini merupakan portal awal. Data sensor, CCTV,
+        hotspot, cuaca, dan tingkat risiko belum terhubung secara live.
+        Informasi simulasi dari versi aplikasi sebelumnya tidak boleh
+        dianggap sebagai pengukuran lapangan atau peringatan kebakaran
+        terverifikasi.
+      </div>
+
+    </div>
+
+  </header>
+
+
+  <main class="wrap" id="monitoring">
+
+    <div class="section-title">
+      <div>
+        <h2>Modul Sistem</h2>
+        <p>Rancangan modul yang akan diaktifkan secara bertahap.</p>
+      </div>
+    </div>
+
+
+    <section class="grid">
+
+      <article class="card">
+
+        <div class="card-top">
+          <div class="ico">⌁</div>
+          <span class="status demo">Persiapan integrasi</span>
+        </div>
+
+        <h3>Fire Risk Prediction</h3>
+
+        <p>
+          Analisis suhu, kelembapan, hujan, angin, vegetasi,
+          dan riwayat hotspot untuk memperkirakan tingkat risiko.
+        </p>
+
+      </article>
+
+
+      <article class="card">
+
+        <div class="card-top">
+          <div class="ico">◉</div>
+          <span class="status demo">Sumber data belum tersambung</span>
+        </div>
+
+        <h3>Satellite Hotspots</h3>
+
+        <p>
+          Visualisasi indikasi titik panas satelit, waktu deteksi,
+          koordinat, dan jarak dari kawasan pilot.
+        </p>
+
+      </article>
+
+
+      <article class="card">
+
+        <div class="card-top">
+          <div class="ico">▣</div>
+          <span class="status demo">Kamera belum terhubung</span>
+        </div>
+
+        <h3>CCTV & Smoke Observation</h3>
+
+        <p>
+          Ruang pemantauan kamera kawasan vegetasi,
+          koridor sungai, dan akses batas kawasan.
+        </p>
+
+      </article>
+
+
+      <article class="card">
+
+        <div class="card-top">
+          <div class="ico">≈</div>
+          <span class="status demo">Sensor belum terpasang</span>
+        </div>
+
+        <h3>Air & River Monitoring</h3>
+
+        <p>
+          Rencana pengukuran kualitas udara dan tinggi muka air
+          dengan perangkat sensor terpisah.
+        </p>
+
+      </article>
+
+
+      <article class="card">
+
+        <div class="card-top">
+          <div class="ico">♧</div>
+          <span class="status demo">Peta konteks tersedia</span>
+        </div>
+
+        <h3>Vegetation & GIS</h3>
+
+        <p>
+          Konteks tutupan lahan, vegetasi, kemiringan lereng,
+          sungai, akses, dan lokasi pemantauan.
+        </p>
+
+      </article>
+
+
+      <article class="card">
+
+        <div class="card-top">
+          <div class="ico">⚑</div>
+          <span class="status demo">Menunggu backend</span>
+        </div>
+
+        <h3>Field Incident Reports</h3>
+
+        <p>
+          Laporan petugas dengan foto, waktu, koordinat GPS,
+          kategori kejadian, dan status verifikasi.
+        </p>
+
+      </article>
+
+
+      <article class="card">
+
+        <div class="card-top">
+          <div class="ico">♧</div>
+          <span class="status demo">Rancangan</span>
+        </div>
+
+        <h3>Early Warning & Notifications</h3>
+
+        <p>
+          Peringatan berjenjang berdasarkan data yang cukup,
+          disertai alasan dan verifikasi manusia.
+        </p>
+
+      </article>
+
+
+      <article class="card">
+
+        <div class="card-top">
+          <div class="ico">✚</div>
+          <span class="status demo">Rancangan</span>
+        </div>
+
+        <h3>Response Coordination</h3>
+
+        <p>
+          Pencatatan tindak lanjut, penanggung jawab,
+          akses lokasi, dan dokumentasi penyelesaian insiden.
+        </p>
+
+      </article>
+
+
+      <article class="card">
+
+        <div class="card-top">
+          <div class="ico">☼</div>
+          <span class="status demo">Rancangan</span>
+        </div>
+
+        <h3>Solar & Device Health</h3>
+
+        <p>
+          Rencana pemantauan daya, baterai, konektivitas,
+          dan kesehatan perangkat lapangan.
+        </p>
+
+      </article>
+
+    </section>
+
+
+    <div class="section-title">
+
+      <div>
+        <h2>Peta Kawasan Pilot</h2>
+        <p>
+          Terhubung ke platform GIS Balai Gadang Carbon
+          sebagai konteks spasial.
+        </p>
+      </div>
+
+    </div>
+
+
+    <section class="map-panel">
+
+      <div>
+
+        <div class="eyebrow">
+          GIS · BALAI GADANG – SUNGAI BANGKEK
+        </div>
+
+        <h2 style="font-size:1.5rem;margin-top:8px">
+          Landscape Monitoring Area
+        </h2>
+
+        <p>
+          Peta GIS Balai Gadang Carbon dapat digunakan untuk melihat
+          konteks kawasan. Lapisan hotspot dan risiko Karhutla Guardian
+          akan ditambahkan setelah sumber data dan API diverifikasi.
+        </p>
+
+      </div>
+
+      <div class="map-foot">
+
+        <span class="status">
+          Peta risiko live: belum tersedia
+        </span>
+
+        <a class="map-link"
+           href="https://davyhendri74-crypto.github.io/balai-gadang-carbon/interactive_map.html"
+           target="_blank"
+           rel="noopener noreferrer">
+          Buka peta GIS Balai Gadang ↗
+        </a>
+
+      </div>
+
+    </section>
+
+
+    <div class="section-title">
+
+      <div>
+        <h2>Alur Peringatan Dini</h2>
+        <p>
+          Setiap indikasi harus melalui pemeriksaan kualitas data
+          dan verifikasi lapangan.
+        </p>
+      </div>
+
+    </div>
+
+
+    <section class="workflow">
+
+      <div class="step">
+        <b>01 · COLLECT</b>
+        <span>
+          Data satelit, cuaca, sensor, CCTV,
+          dan laporan petugas.
+        </span>
+      </div>
+
+      <div class="step">
+        <b>02 · ANALYZE</b>
+        <span>
+          Pemeriksaan kualitas, kelengkapan,
+          lokasi, dan waktu observasi.
+        </span>
+      </div>
+
+      <div class="step">
+        <b>03 · VERIFY</b>
+        <span>
+          Petugas memeriksa indikasi;
+          hotspot atau AI bukan konfirmasi otomatis.
+        </span>
+      </div>
+
+      <div class="step">
+        <b>04 · RESPOND</b>
+        <span>
+          Koordinasi tindak lanjut dan
+          dokumentasi penanganan.
+        </span>
+      </div>
+
+    </section>
+
+  </main>
+
+
+  <footer class="wrap">
+
+    <strong>KARHUTLA GUARDIAN</strong>
+    <br>
+
+    Balai Gadang – Sungai Bangek · Kota Padang,
+    Sumatera Barat
+
+    <br>
+
+    <span>
+      Digital environmental monitoring initiative
+      · Developed by Davy Hendri
+    </span>
+
+  </footer>
+
+</body>
+          </html>
