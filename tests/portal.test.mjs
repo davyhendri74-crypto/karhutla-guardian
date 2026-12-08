@@ -26,7 +26,7 @@ test("inline portal JavaScript parses cleanly", async () => {
     .filter(Boolean);
   assert.ok(scripts.length > 0, "expected at least one inline script");
   for (const [index, script] of scripts.entries()) {
-    const result = spawnSync(process.execPath, ["--check"], {
+    const result = spawnSync(process.execPath, ["--check", "-"], {
       input: script,
       encoding: "utf8"
     });
