@@ -21,12 +21,12 @@ test("portal shell and manifest are present and valid", async () => {
 
 test("external script tags do not swallow inline JavaScript", async () => {
   const html = await read("portal/index.html");
-  const scriptTags = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+  const scriptTags = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
   const externalWithInline = scriptTags.filter(([, attrs, body]) =>
-    /\\bsrc\\s*=/.test(attrs) && body.trim().length > 0
+    /\bsrc\s*=/.test(attrs) && body.trim().length > 0
   );
   assert.deepEqual(externalWithInline, [], "external script tags must have empty bodies");
-  assert.match(html, /leaflet\\.js"><\\/script>\\s*<script>/i);
+  assert.match(html, /leaflet\.js"><\/script>\s*<script>/i);
 });
 
 test("inline portal JavaScript parses cleanly", async () => {
