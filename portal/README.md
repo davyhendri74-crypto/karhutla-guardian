@@ -1,19 +1,43 @@
-# Karhutla Guardian — Portal Mobile Tahap 10.1
+# Karhutla Guardian — Landscape Intelligence Portal
 
-Portal statis responsif untuk HP dan desktop.
+Premium responsive web experience for the Karhutla Guardian pilot concept in Balai Gadang–Sungai Bangek, Padang.
 
-## Fitur
-- Dashboard ringkasan dan modul pemantauan.
-- Peta dasar OpenStreetMap dengan titik orientasi umum Padang (bukan lokasi pilot/kejadian terverifikasi).
-- Form laporan lapangan, GPS opsional, riwayat lokal, dan ekspor JSON.
-- Manifest dan service worker untuk shell PWA.
+## Experience
+- Dark forest visual system, responsive command-center landing hero, mobile-first navigation.
+- Command center, GIS orientation map, Hotspot Intelligence, Fire Risk Analytics, Field Verification, field reports, data readiness, and official source references.
+- PWA manifest, custom SVG app identity, versioned service-worker shell cache.
+- Field-report prototype with optional browser GPS, local-only storage, and JSON export.
 
-## Batasan
-- Belum terhubung ke Supabase, hotspot satelit, cuaca, sensor, CCTV, atau notifikasi.
-- Laporan hanya tersimpan pada localStorage browser perangkat tersebut; belum tersinkron ke server.
-- Peta memerlukan internet untuk Leaflet dan tile OpenStreetMap.
-- Tidak ada skor risiko atau peringatan kebakaran aktual. Data demo tidak boleh digunakan untuk keputusan tanggap darurat.
+## Current implementation truth
+- Static GitHub Pages website; no production API or Supabase connection.
+- No live hotspot feed, current weather feed, validated risk score, sensor telemetry, CCTV, or push alert.
+- Map is an OpenStreetMap basemap with a generic Padang orientation marker, not a verified pilot boundary or incident location.
+- Field reports are stored in the current browser only and do not sync to a server.
+- Verification form is intentionally disabled until authenticated field-officer roles and backend audit controls are deployed.
+- Fire-risk panel is a data/model readiness view; it does not fabricate risk scores.
+- External Leaflet and map tiles require connectivity. Service worker caches only the app shell; it does not make third-party tiles or external feeds available offline.
 
-Portal ditempatkan di /portal agar halaman utama repositori tetap utuh. Jika GitHub Pages aktif dari root branch, portal dapat dibuka di /portal/.
+## Production roadmap
+1. Provision a dedicated Supabase project; review migrations and RLS policies before use.
+2. Configure authenticated officer roles, private evidence storage, and server-side verification transactions.
+3. Add NASA FIRMS MAP_KEY as a server secret; never put it in client code or APK.
+4. Implement official data ingestion, provenance, deduplication, freshness and quality logs.
+5. Prepare versioned weather, land-cover, DEM/slope and hotspot-history features.
+6. Train and validate a documented risk model using verified historical events; publish scores only with model version, input freshness, and uncertainty.
+7. Conduct security, accessibility, mobile performance, and field usability testing.
 
-Skema backend awal ada di /backend/supabase_schema.sql. Jalankan hanya pada proyek Supabase khusus Karhutla Guardian setelah review. RLS aktif tanpa policy klien. Jangan masukkan service_role/secret key ke frontend atau APK.
+## Files
+- `index.html`: portal UI
+- `manifest.webmanifest`: PWA metadata
+- `icon.svg`: app icon
+- `sw.js`: app-shell cache
+- `../backend/supabase_schema.sql`: base schema
+- `../backend/migrations/002_hotspot_risk_verification.sql`: intelligence and verification schema
+- `../backend/DATA_PIPELINE.md`: ingestion rules
+- `../docs/INTELLIGENCE_MODULES.md`: module specification
+
+## Deployment
+The portal is served from `/portal/` when GitHub Pages deploys the repository root. Keep the root `index.html` intact; the portal is deliberately maintained as a separate path.
+
+## Operational safety
+A satellite hotspot is a thermal anomaly detection, not a confirmed fire. Human field verification and authorized approval are required before an incident is marked verified or a public warning is issued. Do not use this prototype as an emergency dispatch system.
