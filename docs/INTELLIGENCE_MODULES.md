@@ -1,0 +1,74 @@
+# Karhutla Guardian — Spesifikasi Modul Intelligence
+
+## 1. Hotspot Intelligence
+Setiap deteksi disimpan sebagai rekaman sumber, bukan langsung sebagai kejadian kebakaran.
+
+Field minimum:
+- source_name dan source_record_id
+- detected_at (timestamp sumber, disimpan UTC)
+- latitude dan longitude (WGS84)
+- satellite_name / sensor
+- confidence asli dari penyedia data
+- metadata asli, waktu impor, status verifikasi
+
+Aturan:
+- Pertahankan confidence sesuai skala sumber; jangan menyamakan confidence antar-provider.
+- Deduplikasi memakai ID sumber; fingerprint hanya bila ID stabil tidak tersedia.
+- Status awal selalu `unverified`.
+- Satu kejadian dapat memiliki beberapa deteksi satelit. Pengelompokan kejadian harus menjadi proses analitik tersendiri dan menyimpan jejak asal record.
+
+## 2. Fire Risk Analytics
+Tujuan modul adalah estimasi risiko relatif pada unit wilayah dan periode tertentu. Modul menggabungkan empat kelompok fitur:
+
+| Kelompok | Kandidat fitur | Sumber/ketentuan |
+|---|---|---|
+| Cuaca | curah hujan, suhu, kelembapan, angin, indeks kekeringan | BMKG atau penyedia resmi; simpan waktu dan stasiun/grid sumber |
+| Tutupan lahan | kelas tutupan, proporsi vegetasi mudah terbakar, jarak ke area terbangun/pertanian | raster/produk tutupan lahan dengan versi dan resolusi tercatat |
+| Kemiringan | slope derajat, elevasi, aspek | DEM tervalidasi; simpan resolusi dan versi |
+| Riwayat hotspot | jumlah deteksi unik, hari sejak deteksi terakhir, frekuensi dalam jendela waktu | hanya deteksi yang lolos validasi kualitas; pisahkan unverified dari field-confirmed |
+
+Rancangan pemrosesan:
+1. Tentukan unit analisis (grid atau poligon) dan periode analisis yang konsisten.
+2. Lakukan spatial join untuk fitur tutupan lahan dan lereng; gunakan agregasi area, bukan titik tunggal jika unitnya poligon.
+3. Agregasikan cuaca menurut jendela waktu dan lokasi sumber.
+4. Hitung riwayat hotspot pada beberapa jendela waktu; dokumentasikan aturan pengelompokan deteksi berdekatan.
+5. Tangani missing data secara eksplisit. Jangan mengisi data hilang dengan nol tanpa alasan.
+6. Jalankan model yang tervalidasi dan simpan nama/versi model, input, sumber, waktu, serta output.
+7. Tampilkan skor sebagai estimasi model dengan ketidakpastian dan tanggal data, bukan sebagai kepastian kejadian.
+
+Belum ada bobot, ambang kategori, atau skor operasional yang ditetapkan. Nilai risiko tidak boleh dibuat sebelum data tersedia dan model diuji terhadap kejadian historis yang diverifikasi. Validasi yang disarankan: temporal holdout, calibration, precision/recall untuk ambang peringatan, serta evaluasi false alarm.
+
+## 3. Field Verification
+Alur status:
+`unverified` → pemeriksaan petugas → `verified` / `false_positive` / tetap `inconclusive`.
+
+Form verifikasi minimal:
+- identitas petugas terautentikasi dan waktu pemeriksaan
+- referensi hotspot atau laporan lapangan
+- hasil: confirmed_fire, not_fire, inconclusive
+- catatan pemeriksaan, koordinat pemeriksaan dan akurasi GPS
+- bukti foto/dokumen yang disimpan secara privat dengan kontrol akses
+
+Kontrol:
+- hanya akun yang ditetapkan sebagai field_officer, supervisor, atau admin dapat mengirim verifikasi.
+- identitas petugas tidak boleh dikirim bebas oleh klien; backend mengikat officer_id ke auth.uid().
+- rekaman verifikasi bersifat audit; tidak boleh dihapus/ditimpa oleh petugas.
+- perubahan status pada data induk dilakukan backend tepercaya berdasarkan rekaman verifikasi yang sah.
+- status verified berarti dikonfirmasi oleh petugas sesuai SOP, bukan sekadar memiliki confidence satelit tinggi.
+- peringatan publik memerlukan persetujuan supervisor/otoritas.
+
+## 4. Implementasi repository
+- Migration: `backend/migrations/002_hotspot_risk_verification.sql`
+- Base schema: `backend/supabase_schema.sql`
+- Data pipeline: `backend/DATA_PIPELINE.md`
+- Portal saat ini masih prototipe statis dan belum terhubung ke database, API, atau autentikasi.
+- Migration harus dijalankan hanya pada proyek Supabase khusus Karhutla Guardian. Jangan gunakan proyek aplikasi lain.
+- Sebelum produksi: review SQL/RLS, siapkan role assignment aman, storage privat untuk bukti, backend update-status transaction, serta uji akses negatif/positif.
+
+## 5. Kriteria penerimaan
+1. Setiap hotspot dapat ditelusuri kembali ke sumber dan record asli.
+2. Deteksi tanpa verifikasi tidak dihitung sebagai kejadian terkonfirmasi.
+3. Setiap risk run menyimpan versi model dan provenance seluruh input.
+4. Data cuaca/tutupan lahan/DEM yang hilang ditandai dan terlihat di hasil.
+5. Perubahan status menyimpan petugas, waktu, hasil, dan bukti.
+6. Dashboard tidak menampilkan skor risiko aktual sampai model dan input telah divalidasi.
