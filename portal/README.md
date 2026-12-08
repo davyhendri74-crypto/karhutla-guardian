@@ -4,14 +4,15 @@ Premium responsive web experience for the Karhutla Guardian pilot concept in Bal
 
 ## Experience
 - Dark forest visual system, responsive command-center landing hero, mobile-first navigation.
-- Command center, GIS orientation map, Hotspot Intelligence, Fire Risk Analytics, Field Verification, field reports, data readiness, and official source references.
+- Command center with keyboard command palette (`Ctrl/⌘ + K`), local status bar, GIS workspace, Hotspot Intelligence, Fire Risk Analytics, Field Verification, field reports, data readiness, and official source references.
+- GIS workspace supports OpenStreetMap and Esri imagery basemaps, browser geolocation, coordinate readout, and local GeoJSON import (15 MB limit) with feature popups and zoom-to-layer. Imported files are processed in-browser only; they are not uploaded or persisted.
 - PWA manifest, custom SVG app identity, versioned service-worker shell cache.
 - Field-report prototype with optional browser GPS, local-only storage, and JSON export.
 
 ## Current implementation truth
 - Static GitHub Pages website; no production API or Supabase connection.
 - No live hotspot feed, current weather feed, validated risk score, sensor telemetry, CCTV, or push alert.
-- Map is an OpenStreetMap basemap with a generic Padang orientation marker, not a verified pilot boundary or incident location.
+- Map opens with a generic Padang orientation marker, not a verified pilot boundary or incident location. Users may switch basemaps and temporarily inspect their own GeoJSON layers; imported layers are session-only, must use WGS84 coordinates, and are not authoritative until independently checked.
 - Field reports are stored in the current browser only and do not sync to a server.
 - Verification form is intentionally disabled until authenticated field-officer roles and backend audit controls are deployed.
 - Fire-risk panel is a data/model readiness view; it does not fabricate risk scores.
