@@ -1,1 +1,17 @@
-{"name":"Karhutla Guardian","short_name":"Karhutla","start_url":"./","display":"standalone","background_color":"#f3f6f1","theme_color":"#123c2c","description":"Portal pemantauan dan pelaporan awal Karhutla Guardian."}
+{
+  "id": "./",
+  "name": "Karhutla Guardian — Landscape Intelligence",
+  "short_name": "Karhutla",
+  "description": "Landscape intelligence, hotspot monitoring, fire risk analytics, and field verification.",
+  "lang": "id-ID",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#071711",
+  "theme_color": "#09291f",
+  "categories": ["environment", "utilities", "productivity"],
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
