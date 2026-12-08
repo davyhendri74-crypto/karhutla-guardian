@@ -1,0 +1,44 @@
+name: Karhutla Guardian quality gates
+
+on:
+  push:
+    branches: [main, "chore/**", "feature/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: karhutla-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  portal-and-schema:
+    name: Portal, PWA and schema checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run repository smoke tests
+        run: node --test tests/portal.test.mjs
+      - name: Check service worker syntax
+        run: node --check portal/sw.js
+
+  edge-function:
+    name: Edge Function type check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check NASA FIRMS ingestion
+        run: deno check --no-lock supabase/functions/ingest-firms/index.ts
