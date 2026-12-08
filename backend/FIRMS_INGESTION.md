@@ -44,3 +44,12 @@ The function requires a valid Supabase access token and an existing `kg_user_rol
 - Audit rows have RLS enabled and no client policies. Service role access is server-only.
 - The fingerprint is deterministic from source, sensor, acquisition timestamp, rounded coordinates, and product version. It is an ingestion idempotency key, not an authoritative NASA record ID.
 - Confirm source licensing, NASA endpoint response fields, data latency, and local operational SOP before production use.
+
+## Security hardening added (repository commit 8cdcc2b)
+- Enforces the configured browser origin when an Origin header is present; CORS is an additional browser boundary, not a replacement for bearer-token and admin-role authorization.
+- Requires JSON POST requests and returns no-store / nosniff response headers.
+- Adds a 25-second upstream request timeout and a 10 MB NASA CSV response ceiling.
+- Validates CSV headers, quoted-field closure, real calendar dates, and HHMM time ranges before ingestion.
+- Marks a run `partial` when some provider rows are rejected; records rejected-row counts in audit metadata.
+- Keeps all satellite detections `unverified`; no automated alert is issued.
+- These are source-level safeguards only. The Edge Function has not yet been deployed or integration-tested against a dedicated Supabase project and live NASA credentials.
