@@ -3,7 +3,6 @@
 from html.parser import HTMLParser
 from pathlib import Path
 import argparse
-import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -65,7 +64,7 @@ for index, script in enumerate(parser.scripts, 1):
     if script["src"] and script["content"].strip():
         fail(f"external script #{index} contains inline code; browsers ignore that code")
 
-if not re.search(r'window\\.mapLarge\\s*=\\s*makeMap\\("mapLarge"\\)', html):
+if 'window.mapLarge=makeMap("mapLarge")' not in html:
     fail("large map initialization marker not found")
 if html.find('window.mapLarge=makeMap("mapLarge")') > html.find("/* Local-only GeoJSON GIS workspace */"):
     fail("GeoJSON workspace is initialized before the Leaflet map")
