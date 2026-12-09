@@ -23,3 +23,9 @@ jobs:
           python-version: "3.12"
       - name: Validate migration structure and security markers
         run: python scripts/validate_release.py
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check NASA FIRMS Edge Function
+        run: deno check supabase/functions/ingest-firms/index.ts
