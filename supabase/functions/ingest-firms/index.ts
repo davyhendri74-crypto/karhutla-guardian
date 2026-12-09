@@ -137,19 +137,44 @@ Deno.serve(async (req) => {
       encodeURIComponent(mapKey) + "/" + config.source + "/" + config.bbox + "/" + config.dayRange;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-    let response: Response;
+    let body = "";
     try {
-      response = await fetch(endpoint, {
+      const response = await fetch(endpoint, {
         headers: { Accept: "text/csv" }, signal: controller.signal,
       });
-    } finally { clearTimeout(timeout); }
-
-    if (!response.ok) throw new Error("NASA FIRMS returned HTTP " + response.status + ".");
-    const declaredLength = Number(response.headers.get("content-length") ?? "0");
-    if (declaredLength > MAX_CSV_BYTES) throw new Error("NASA FIRMS response exceeds the 10 MB safety limit.");
-    const body = await response.text();
-    if (new TextEncoder().encode(body).byteLength > MAX_CSV_BYTES) {
-      throw new Error("NASA FIRMS response exceeds the 10 MB safety limit.");
+      if (!response.ok) throw new Error("NASA FIRMS returned HTTP " + response.status + ".");
+      const declaredLength = Number(response.headers.get("content-length") ?? "0");
+      if (declaredLength > MAX_CSV_BYTES) {
+        await response.body?.cancel();
+        throw new Error("NASA FIRMS response exceeds the 10 MB safety limit.");
+      }
+      if (!response.body) throw new Error("NASA FIRMS returned an empty response stream.");
+      const reader = response.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let totalBytes = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          totalBytes += value.byteLength;
+          if (totalBytes > MAX_CSV_BYTES) {
+            await reader.cancel();
+            throw new Error("NASA FIRMS response exceeds the 10 MB safety limit.");
+          }
+          chunks.push(value);
+        }
+      } finally {
+        reader.releaseLock();
+      }
+      const merged = new Uint8Array(totalBytes);
+      let offset = 0;
+      for (const chunk of chunks) { merged.set(chunk, offset); offset += chunk.byteLength; }
+      body = new TextDecoder("utf-8", { fatal: true }).decode(merged);
+    } catch (error) {
+      if (controller.signal.aborted) throw new Error("NASA FIRMS request timed out after 25 seconds.");
+      throw error;
+    } finally {
+      clearTimeout(timeout);
     }
     if (/invalid_map_key|unauthorized|error:/i.test(body.slice(0, 300))) {
       throw new Error("NASA FIRMS returned an API error; verify the server-side MAP_KEY and request configuration.");
