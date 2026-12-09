@@ -23,6 +23,15 @@ for path in migrations:
         errors.append(f"Empty migration: {path.name}")
     if re.search(r"\bDROP\s+(TABLE|SCHEMA|DATABASE)\b", content, re.I):
         errors.append(f"Destructive DROP statement requires manual review: {path.name}")
+audit_migration = migrations_dir / "20261209000500_event_audit.sql"
+if audit_migration.exists():
+    audit_sql = audit_migration.read_text(encoding="utf-8").lower()
+    for marker in ("kg_event_audit", "enable row level security", "kg_reject_event_audit_mutation", "before update or delete", "grant select, insert"):
+        if marker not in audit_sql:
+            errors.append(f"Event audit migration missing safeguard: {marker}")
+else:
+    errors.append("Missing append-only operational event audit migration.")
+
 if len(versions) != len(set(versions)):
     errors.append("Duplicate migration version timestamps found.")
 
