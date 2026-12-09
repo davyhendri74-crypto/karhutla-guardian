@@ -17,7 +17,20 @@ Aturan:
 - Status awal selalu `unverified`.
 - Satu kejadian dapat memiliki beberapa deteksi satelit. Pengelompokan kejadian harus menjadi proses analitik tersendiri dan menyimpan jejak asal record.
 
-## 2. Fire Risk Analytics
+## 2. Multi-Sensor Candidate Events
+
+The multi-sensor layer separates provider observations from analytical event candidates.
+
+- `hotspot_data` remains the source-observation ledger; its source IDs, timestamps, coordinates, sensor labels and raw metadata are retained.
+- `kg_fire_events` stores a candidate grouping, its time window, representative coordinates when supplied by the clustering process, spatial/temporal parameters, algorithm name/version and review outcome.
+- `kg_fire_event_detections` links individual hotspot observations to candidate events. Unlinking preserves the historical membership row; a partial unique index prevents one detection from belonging to multiple active candidates at once.
+- Candidate status starts as `candidate`. Only a reviewed workflow may move it to `verified_fire`, `not_fire`, or `inconclusive`; the database constraint requires reviewer identity and review time for those outcomes.
+- A clustering algorithm must document sensor-specific confidence semantics, coordinate uncertainty, acquisition time, spatial/temporal windows, and the version of its rules. Do not compare provider confidence values as if they were one common probability.
+- Candidate grouping is not fire confirmation and must not directly trigger public emergency alerts.
+
+The database schema provides storage and integrity constraints only. It does not yet implement a production clustering worker or calculate cluster membership automatically.
+
+## 3. Fire Risk Analytics
 Tujuan modul adalah estimasi risiko relatif pada unit wilayah dan periode tertentu. Modul menggabungkan empat kelompok fitur:
 
 | Kelompok | Kandidat fitur | Sumber/ketentuan |
@@ -38,7 +51,7 @@ Rancangan pemrosesan:
 
 Belum ada bobot, ambang kategori, atau skor operasional yang ditetapkan. Nilai risiko tidak boleh dibuat sebelum data tersedia dan model diuji terhadap kejadian historis yang diverifikasi. Validasi yang disarankan: temporal holdout, calibration, precision/recall untuk ambang peringatan, serta evaluasi false alarm.
 
-## 3. Field Verification
+## 4. Field Verification
 Alur status:
 `unverified` → pemeriksaan petugas → `verified` / `false_positive` / tetap `inconclusive`.
 
@@ -57,15 +70,15 @@ Kontrol:
 - status verified berarti dikonfirmasi oleh petugas sesuai SOP, bukan sekadar memiliki confidence satelit tinggi.
 - peringatan publik memerlukan persetujuan supervisor/otoritas.
 
-## 4. Implementasi repository
-- Migration: `backend/migrations/002_hotspot_risk_verification.sql`
+## 5. Implementasi repository
+- Migration: `backend/migrations/002_hotspot_risk_verification.sql`\n- Multi-sensor event candidate migration: `supabase/migrations/20261209000600_multisensor_event_clustering.sql`
 - Base schema: `backend/supabase_schema.sql`
 - Data pipeline: `backend/DATA_PIPELINE.md`
 - Portal saat ini masih prototipe statis dan belum terhubung ke database, API, atau autentikasi.
 - Migration harus dijalankan hanya pada proyek Supabase khusus Karhutla Guardian. Jangan gunakan proyek aplikasi lain.
 - Sebelum produksi: review SQL/RLS, siapkan role assignment aman, storage privat untuk bukti, backend update-status transaction, serta uji akses negatif/positif.
 
-## 5. Kriteria penerimaan
+## 6. Kriteria penerimaan
 1. Setiap hotspot dapat ditelusuri kembali ke sumber dan record asli.
 2. Deteksi tanpa verifikasi tidak dihitung sebagai kejadian terkonfirmasi.
 3. Setiap risk run menyimpan versi model dan provenance seluruh input.
