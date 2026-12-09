@@ -39,6 +39,10 @@ create index if not exists idx_kg_fire_events_status_time
 create index if not exists idx_kg_fire_events_time_range
   on public.kg_fire_events(first_detected_at, last_detected_at);
 
+drop trigger if exists trg_kg_fire_events_updated_at on public.kg_fire_events;
+create trigger trg_kg_fire_events_updated_at before update on public.kg_fire_events
+for each row execute function public.kg_touch_updated_at();
+
 create table if not exists public.kg_fire_event_detections (
   id uuid primary key default gen_random_uuid(),
   event_id uuid not null references public.kg_fire_events(id) on delete restrict,
