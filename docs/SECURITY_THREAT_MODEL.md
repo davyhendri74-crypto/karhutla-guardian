@@ -22,12 +22,12 @@ Trust boundaries:
 | False public fire alarm | Human approval, unverified default, evidence and audit trail |
 | Compromised field account | Short-lived sessions, role revocation, device/account offboarding, review evidence access |
 | Data loss or accidental destructive migration | Backup before release, migration review, restore drills, no unreviewed destructive SQL |
-| Stale feed interpreted as no fire | Explicit freshness state; unavailable is never represented as zero detections |
+| Stale feed interpreted as no fire | Explicit freshness state; unavailable is never represented as zero detections |\n| Operational history altered after the fact | Append-only event audit table, mutation-rejecting trigger, restricted server-side writes |
 | Malicious uploaded GIS file | File-size limits, local-only processing until reviewed, GeoJSON validation, no automatic trust of attributes |
 
 ## Security invariants
 - Service-role and NASA MAP_KEY secrets never appear in client code, HTML, logs, screenshots, or Git history.
-- Public clients cannot assign roles or write operational verification outcomes.
+- Public clients cannot assign roles or write operational verification outcomes.\n- Event audit history is append-only; metadata must not contain secrets or private evidence payloads.
 - Satellite detections remain unverified until a controlled review process records evidence.
 - Alert sending requires an authenticated approver and immutable audit reference.
 - No single provider observation alone triggers an emergency notification.
