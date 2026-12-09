@@ -32,6 +32,15 @@ if audit_migration.exists():
 else:
     errors.append("Missing append-only operational event audit migration.")
 
+cluster_migration = migrations_dir / "20261209000600_multisensor_event_clustering.sql"
+if cluster_migration.exists():
+    cluster_sql = cluster_migration.read_text(encoding="utf-8").lower()
+    for marker in ("kg_fire_events", "kg_fire_event_detections", "unverified", "enable row level security", "idx_kg_event_one_active_membership", "candidate"):
+        if marker not in cluster_sql:
+            errors.append(f"Multi-sensor clustering migration missing safeguard: {marker}")
+else:
+    errors.append("Missing multi-sensor candidate event migration.")
+
 if len(versions) != len(set(versions)):
     errors.append("Duplicate migration version timestamps found.")
 
