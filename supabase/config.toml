@@ -1,0 +1,4 @@
+project_id = "qqwarqxydbwplsryyspo"
+
+[functions.ingest-firms]
+verify_jwt = true
