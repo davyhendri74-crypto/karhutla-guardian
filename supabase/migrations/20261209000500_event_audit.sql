@@ -10,7 +10,7 @@ create table if not exists public.kg_event_audit (
   entity_id uuid not null,
   event_type text not null
     check (event_type ~ '^[a-z][a-z0-9_]{1,63}$'),
-  actor_id uuid references auth.users(id) on delete set null,
+  actor_id uuid, -- Historical actor UUID; intentionally not FK-cascaded so immutable history survives account deletion.
   actor_role text,
   occurred_at timestamptz not null default now(),
   correlation_id uuid,
