@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Static integrity checks for the public Karhutla Guardian portal."""
+from html.parser import HTMLParser
+from pathlib import Path
+import argparse
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+PORTAL = ROOT / "portal" / "index.html"
+REQUIRED_IDS = {
+    "map", "mapLarge", "kgGeoFile", "kgBasemap", "kgLocate",
+    "kgClearGeo", "kgGeoStatus", "kgLayerSummary", "kgDiagnosticGrid",
+    "kgRunDiagnostics", "reportForm",
+}
+
+class PortalParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.ids = set()
+        self.sections = set()
+        self.nav_targets = set()
+        self.scripts = []
+        self.current_script = None
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if attrs.get("id"):
+            self.ids.add(attrs["id"])
+            if tag == "section":
+                self.sections.add(attrs["id"])
+        if tag == "button" and attrs.get("data-page"):
+            self.nav_targets.add(attrs["data-page"])
+        if tag == "script":
+            self.current_script = {"src": attrs.get("src"), "content": ""}
+            self.scripts.append(self.current_script)
+
+    def handle_endtag(self, tag):
+        if tag == "script":
+            self.current_script = None
+
+    def handle_data(self, data):
+        if self.current_script is not None:
+            self.current_script["content"] += data
+
+def fail(message):
+    print(f"PORTAL CHECK: FAIL — {message}")
+    sys.exit(1)
+
+if not PORTAL.exists():
+    fail("portal/index.html is missing")
+
+html = PORTAL.read_text(encoding="utf-8")
+parser = PortalParser()
+parser.feed(html)
+parser.close()
+
+missing = sorted(REQUIRED_IDS - parser.ids)
+if missing:
+    fail("missing required portal elements: " + ", ".join(missing))
+unknown_targets = sorted(parser.nav_targets - parser.sections)
+if unknown_targets:
+    fail("navigation targets without matching sections: " + ", ".join(unknown_targets))
+for index, script in enumerate(parser.scripts, 1):
+    if script["src"] and script["content"].strip():
+        fail(f"external script #{index} contains inline code; browsers ignore that code")
+
+if not re.search(r'window\\.mapLarge\\s*=\\s*makeMap\\("mapLarge"\\)', html):
+    fail("large map initialization marker not found")
+if html.find('window.mapLarge=makeMap("mapLarge")') > html.find("/* Local-only GeoJSON GIS workspace */"):
+    fail("GeoJSON workspace is initialized before the Leaflet map")
+if html.count("<script") != html.count("</script>"):
+    fail("script opening/closing tag counts do not match")
+
+parser_args = argparse.ArgumentParser()
+parser_args.add_argument("--extract-dir")
+args = parser_args.parse_args()
+if args.extract_dir:
+    out = Path(args.extract_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    count = 0
+    for script in parser.scripts:
+        if not script["src"] and script["content"].strip():
+            count += 1
+            (out / f"portal-inline-{count}.js").write_text(script["content"], encoding="utf-8")
+    if count == 0:
+        fail("no inline application scripts found")
+    print(f"Extracted {count} inline JavaScript files for syntax checking")
+
+print(f"PORTAL CHECK: PASS — {len(parser.scripts)} script tags, {len(parser.sections)} sections, {len(parser.nav_targets)} navigation targets")
