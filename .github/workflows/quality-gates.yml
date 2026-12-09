@@ -23,6 +23,17 @@ jobs:
           python-version: "3.12"
       - name: Validate migration structure and security markers
         run: python scripts/validate_release.py
+      - name: Validate portal structure and extract inline JavaScript
+        run: python scripts/validate_portal.py --extract-dir /tmp/kg-portal-js
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check portal JavaScript syntax
+        run: |
+          for file in /tmp/kg-portal-js/*.js; do
+            node --check "$file"
+          done
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
