@@ -1,4 +1,4 @@
-import { assertEquals, assertRejects } from "jsr:@std/assert";
+import { assertEquals, assertThrows } from "jsr:@std/assert";
 import { parseCsv } from "./csv.ts";
 
 Deno.test("parses ordinary FIRMS rows", () => {
@@ -19,13 +19,13 @@ Deno.test("supports CRLF and UTF-8 BOM", () => {
 });
 
 Deno.test("rejects unterminated quoted field", () => {
-  assertRejects(() => Promise.resolve(parseCsv('latitude,longitude\n1,2,"bad')));
+  assertThrows(() => parseCsv('latitude,longitude\n1,2,"bad'));
 });
 
 Deno.test("rejects duplicate headers", () => {
-  assertRejects(() => Promise.resolve(parseCsv("latitude,longitude,latitude\n1,2,3")));
+  assertThrows(() => parseCsv("latitude,longitude,latitude\n1,2,3"));
 });
 
 Deno.test("rejects rows with mismatched field counts", () => {
-  assertRejects(() => Promise.resolve(parseCsv("latitude,longitude\n1,2,3")));
+  assertThrows(() => parseCsv("latitude,longitude\n1,2,3"));
 });
