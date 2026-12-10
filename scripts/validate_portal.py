@@ -59,6 +59,8 @@ if 'request.mode === "navigate"' not in sw or 'fetch(request)' not in sw:
     fail("service worker must prefer network for page navigation")
 if 'caches.match("./index.html")' not in sw:
     fail("service worker offline navigation fallback is missing")
+if "refresh.catch(() => {})" not in sw:
+    fail("service worker background refresh must handle offline failures")
 if 'updateViaCache:"none"' not in PORTAL.read_text(encoding="utf-8"):
     fail("portal must request a fresh service worker script")
 
