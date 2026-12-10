@@ -208,10 +208,18 @@ Deno.serve(async (req) => {
       note: "Satellite detections are not confirmed fires; field verification is required.",
     }, origin);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown ingestion error";
+    // Provider URLs contain the NASA MAP_KEY. Never persist raw exception text:
+    // fetch/database errors can include request URLs, headers, or sensitive context.
+    const errorClass = error instanceof Error ? error.name : "UnknownError";
     await admin.from("kg_ingestion_runs").update({
       completed_at: new Date().toISOString(), run_status: "failed",
-      error_message: message.slice(0, 1000),
+      error_message: "Ingestion failed. Detailed exception text is intentionally not persisted.",
+      metadata: {
+        provider: "NASA FIRMS",
+        source: config.source,
+        diagnostic_class: errorClass.slice(0, 80),
+        diagnostics_redacted: true,
+      },
     }).eq("id", run.id);
     return json(502, { run_id: run.id, error: "Ingestion failed. Check the administrator run log." }, origin);
   }
