@@ -210,18 +210,18 @@ Deno.serve(async (req) => {
       });
     }
 
-    let upserted = 0;
+    let submittedToUpsert = 0;
     for (let i = 0; i < records.length; i += BATCH_SIZE) {
       const batch = records.slice(i, i + BATCH_SIZE);
       const { error } = await admin.from("hotspot_data")
         .upsert(batch, { onConflict: "source_name,source_record_id", ignoreDuplicates: false });
       if (error) throw new Error("Database upsert failed: " + error.message);
-      upserted += batch.length;
+      submittedToUpsert += batch.length;
     }
     const finalStatus = records.length === rawRows.length ? "success" : "partial";
     const { error: auditError } = await admin.from("kg_ingestion_runs").update({
       completed_at: new Date().toISOString(), records_received: rawRows.length,
-      records_upserted: upserted, run_status: finalStatus,
+      records_upserted: submittedToUpsert, run_status: finalStatus,
       metadata: { provider: "NASA FIRMS", source: config.source, valid_records: records.length,
         rejected_records: rawRows.length - records.length },
     }).eq("id", run.id);
@@ -229,7 +229,7 @@ Deno.serve(async (req) => {
 
     return json(200, {
       run_id: run.id, source: config.source, records_received: rawRows.length,
-      valid_records: records.length, records_upserted: upserted, run_status: finalStatus,
+      valid_records: records.length, records_submitted_to_upsert: submittedToUpsert, run_status: finalStatus,
       verification_status: "unverified",
       note: "Satellite detections are not confirmed fires; field verification is required.",
     }, origin);
@@ -239,6 +239,6 @@ Deno.serve(async (req) => {
       completed_at: new Date().toISOString(), run_status: "failed",
       error_message: message.slice(0, 1000),
     }).eq("id", run.id);
-    return json(502, { run_id: run.id, error: message }, origin);
+    return json(502, { run_id: run.id, error: "Ingestion failed. Check the administrator run log." }, origin);
   }
 });
