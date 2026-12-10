@@ -47,7 +47,12 @@ self.addEventListener("fetch", (event) => {
         }
         return response;
       });
-      return cached || refresh;
+      if (cached) {
+        // Background refresh is best-effort; do not create an unhandled rejection offline.
+        refresh.catch(() => {});
+        return cached;
+      }
+      return refresh;
     })
   );
 });
