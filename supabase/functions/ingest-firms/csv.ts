@@ -1,9 +1,5 @@
 // RFC 4180-oriented parser for provider CSV payloads.
 // Handles quoted commas, escaped quotes, CRLF, and embedded newlines.
-export function parseCsvLine(line: string): string[] {
-  return parseCsv(line)[0] ? Object.values(parseCsv(line)[0]) : [];
-}
-
 export function parseCsv(csv: string): Record<string, string>[] {
   const input = csv.replace(/^\uFEFF/, "");
   const rows: string[][] = [];
