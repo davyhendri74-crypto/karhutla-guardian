@@ -74,6 +74,9 @@ if "quality" not in parser.nav_targets or "quality" not in parser.sections:
     fail("quality and evidence intelligence page must be reachable from navigation")
 if "Build 0.13.0" not in html:
     fail("portal build version is stale; expected Build 0.13.0")
+for marker in ['PWA controller aktif', 'Koneksi jaringan browser', 'Backend operasional']:
+    if marker not in html:
+        fail("portal diagnostics missing required state: " + marker)
 unknown_targets = sorted(parser.nav_targets - parser.sections)
 if unknown_targets:
     fail("navigation targets without matching sections: " + ", ".join(unknown_targets))
