@@ -10,7 +10,7 @@ PORTAL = ROOT / "portal" / "index.html"
 REQUIRED_IDS = {
     "map", "mapLarge", "kgGeoFile", "kgBasemap", "kgLocate",
     "kgClearGeo", "kgGeoStatus", "kgLayerSummary", "kgDiagnosticGrid",
-    "kgRunDiagnostics", "reportForm",
+    "kgRunDiagnostics", "reportForm", "quality",
 }
 
 class PortalParser(HTMLParser):
@@ -57,6 +57,10 @@ parser.close()
 missing = sorted(REQUIRED_IDS - parser.ids)
 if missing:
     fail("missing required portal elements: " + ", ".join(missing))
+if "quality" not in parser.nav_targets or "quality" not in parser.sections:
+    fail("quality and evidence intelligence page must be reachable from navigation")
+if "Build 0.13.0" not in html:
+    fail("portal build version is stale; expected Build 0.13.0")
 unknown_targets = sorted(parser.nav_targets - parser.sections)
 if unknown_targets:
     fail("navigation targets without matching sections: " + ", ".join(unknown_targets))
