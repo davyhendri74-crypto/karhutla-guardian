@@ -23,45 +23,60 @@ for path in migrations:
         errors.append(f"Empty migration: {path.name}")
     if re.search(r"\bDROP\s+(TABLE|SCHEMA|DATABASE)\b", content, re.I):
         errors.append(f"Destructive DROP statement requires manual review: {path.name}")
-audit_migration = migrations_dir / "20261209000500_event_audit.sql"
-if audit_migration.exists():
-    audit_sql = audit_migration.read_text(encoding="utf-8").lower()
-    for marker in ("kg_event_audit", "enable row level security", "kg_reject_event_audit_mutation", "before update or delete", "grant select, insert"):
-        if marker not in audit_sql:
-            errors.append(f"Event audit migration missing safeguard: {marker}")
-else:
-    errors.append("Missing append-only operational event audit migration.")
 
-cluster_migration = migrations_dir / "20261209000600_multisensor_event_clustering.sql"
-if cluster_migration.exists():
-    cluster_sql = cluster_migration.read_text(encoding="utf-8").lower()
-    for marker in ("kg_fire_events", "kg_fire_event_detections", "unverified", "enable row level security", "idx_kg_event_one_active_membership", "candidate"):
-        if marker not in cluster_sql:
-            errors.append(f"Multi-sensor clustering migration missing safeguard: {marker}")
-else:
-    errors.append("Missing multi-sensor candidate event migration.")
+def require_markers(path: Path, markers: tuple[str, ...], label: str) -> None:
+    if not path.exists():
+        errors.append(f"Missing {label}.")
+        return
+    source = path.read_text(encoding="utf-8").lower()
+    for marker in markers:
+        if marker not in source:
+            errors.append(f"{label} missing safeguard: {marker}")
+
+require_markers(
+    migrations_dir / "20261209000500_event_audit.sql",
+    ("kg_event_audit", "enable row level security",
+     "kg_reject_event_audit_mutation", "before update or delete",
+     "grant select, insert"),
+    "Append-only operational event audit migration",
+)
+require_markers(
+    migrations_dir / "20261209000600_multisensor_event_clustering.sql",
+    ("kg_fire_events", "kg_fire_event_detections",
+     "event_status text not null default 'candidate'",
+     "kg_fire_event_time_order",
+     "kg_fire_event_verified_requires_review",
+     "reviewed_at is not null and reviewed_by is not null",
+     "idx_kg_event_one_active_membership",
+     "enable row level security",
+     "revoke all on table public.kg_fire_events from anon, authenticated"),
+    "Multi-sensor candidate event migration",
+)
 
 if len(versions) != len(set(versions)):
     errors.append("Duplicate migration version timestamps found.")
+if versions != sorted(versions):
+    errors.append("Migration versions are not in chronological order.")
 
 config = ROOT / "supabase" / "config.toml"
 if not config.exists():
     errors.append("Missing supabase/config.toml.")
 else:
-    text = config.read_text(encoding="utf-8")
-    if 'project_id = "qqwarqxydbwplsryyspo"' not in text:
+    config_text = config.read_text(encoding="utf-8")
+    if 'project_id = "qqwarqxydbwplsryyspo"' not in config_text:
         errors.append("Supabase project_id does not match the dedicated Karhutla Guardian project.")
-    if "[functions.ingest-firms]" not in text or "verify_jwt = true" not in text:
+    if "[functions.ingest-firms]" not in config_text or "verify_jwt = true" not in config_text:
         errors.append("ingest-firms must have verify_jwt = true.")
 
 function = ROOT / "supabase" / "functions" / "ingest-firms" / "index.ts"
-if not function.exists():
-    errors.append("Missing NASA FIRMS ingestion function.")
-else:
-    source = function.read_text(encoding="utf-8")
-    for required in ("FIRMS_MAP_KEY", "SUPABASE_SERVICE_ROLE_KEY", "kg_user_roles", "unverified"):
-        if required not in source:
-            errors.append(f"FIRMS function is missing required safeguard/config marker: {required}")
+require_markers(
+    function,
+    ("FIRMS_MAP_KEY", "SUPABASE_SERVICE_ROLE_KEY", "kg_user_roles",
+     'role.role_name !== "admin"', 'verification_status: "unverified"',
+     "MAX_CSV_BYTES", "FETCH_TIMEOUT_MS",
+     "Ingestion failed. Check the administrator run log."),
+    "NASA FIRMS ingestion function",
+)
 
 # Catch obvious committed credentials without matching variable names or documentation.
 secret_patterns = [
