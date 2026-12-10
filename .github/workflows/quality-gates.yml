@@ -38,5 +38,7 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Test NASA FIRMS CSV parser
+        run: deno test supabase/functions/ingest-firms/csv_test.ts
       - name: Type-check NASA FIRMS Edge Function
         run: deno check supabase/functions/ingest-firms/index.ts
