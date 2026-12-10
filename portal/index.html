@@ -156,7 +156,9 @@ document.getElementById("exportBtn").onclick=()=>{const u=URL.createObjectURL(ne
   try{const k="kg_diag_test";localStorage.setItem(k,"1");storage=localStorage.getItem(k)==="1";localStorage.removeItem(k)}catch(_){}
   results.push(item("Penyimpanan lokal",storage,"Dipakai hanya untuk laporan demo pada browser ini."));
   results.push(item("Geolocation API",!!navigator.geolocation,"Izin lokasi tetap memerlukan persetujuan pengguna."));
-  results.push(item("Service Worker", "serviceWorker" in navigator,"Dukungan cache/PWA browser; bukan status sinkronisasi data."));
+  results.push(item("Service Worker API", "serviceWorker" in navigator,"Dukungan PWA browser; belum membuktikan aplikasi sedang dikendalikan service worker."));
+  results.push(item("PWA controller aktif",!!navigator.serviceWorker?.controller,"Status kendali halaman oleh service worker pada sesi ini."));
+  results.push(item("Koneksi jaringan browser",navigator.onLine,"Indikator online/offline browser saja; bukan bukti internet atau API tersedia."));
   results.push(item("Backend operasional",false,"Supabase, NASA FIRMS, BMKG, dan sensor belum diverifikasi dari portal."));
   grid.innerHTML=results.map(x=>'<div class="card" style="padding:12px;background:#0b2117;border-color:#294b38"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:12px">'+x.name+'</b><span class="tag '+(x.ok?'':'warn')+'">'+(x.ok?'READY':'NOT VERIFIED')+'</span></div><div class="muted" style="font-size:11px;margin-top:7px">'+x.detail+'</div></div>').join("");
   const ready=results.filter(x=>x.ok).length;
