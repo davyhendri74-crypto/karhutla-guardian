@@ -31,7 +31,9 @@ Deno.test("complete-link prevents chain-link cluster expansion", () => {
     { ...base[0], id: "c", longitude: 100.2100 },
   ];
   const result = clusterDetections(chain, { spatialWindowM: 600, temporalWindowMinutes: 30 });
-  assertEquals(result.length, 0);
+  assertEquals(result.length, 1);
+  assertEquals(result[0].detectionCount, 2);
+  assertEquals(result[0].detectionIds, ["a", "b"]);
 });
 
 Deno.test("deterministic across input order", () => {
