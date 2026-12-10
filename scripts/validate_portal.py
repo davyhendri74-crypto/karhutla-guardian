@@ -49,6 +49,19 @@ def fail(message):
 if not PORTAL.exists():
     fail("portal/index.html is missing")
 
+SW = ROOT / "portal" / "sw.js"
+if not SW.exists():
+    fail("portal service worker is missing")
+sw = SW.read_text(encoding="utf-8")
+if 'const CACHE = "kg-portal-shell-v4"' not in sw:
+    fail("service worker cache version is stale")
+if 'request.mode === "navigate"' not in sw or 'fetch(request)' not in sw:
+    fail("service worker must prefer network for page navigation")
+if 'caches.match("./index.html")' not in sw:
+    fail("service worker offline navigation fallback is missing")
+if 'updateViaCache:"none"' not in PORTAL.read_text(encoding="utf-8"):
+    fail("portal must request a fresh service worker script")
+
 html = PORTAL.read_text(encoding="utf-8")
 parser = PortalParser()
 parser.feed(html)
