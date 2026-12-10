@@ -49,3 +49,29 @@ Deno.test("rejects duplicate IDs and invalid coordinates", () => {
 Deno.test("haversine distance is zero for identical points", () => {
   assertEquals(haversineMeters(base[0], base[0]), 0);
 });
+
+Deno.test("conservative uncertainty envelope blocks borderline grouping", () => {
+  const uncertain = [
+    { ...base[0], locationUncertaintyM: 400 },
+    { ...base[1], locationUncertaintyM: 400 },
+  ];
+  assertEquals(clusterDetections(uncertain, { spatialWindowM: 500, temporalWindowMinutes: 30 }).length, 0);
+});
+
+Deno.test("reports center distance and uncertainty-adjusted distance", () => {
+  const uncertain = [
+    { ...base[0], locationUncertaintyM: 20 },
+    { ...base[1], locationUncertaintyM: 30 },
+  ];
+  const result = clusterDetections(uncertain, { spatialWindowM: 1000, temporalWindowMinutes: 30 });
+  assertEquals(result.length, 1);
+  assertEquals(result[0].maxUncertaintyAdjustedDistanceM,
+    result[0].maxPairwiseDistanceM + 50);
+});
+
+Deno.test("rejects invalid uncertainty values", () => {
+  assertThrows(() => clusterDetections(
+    [{ ...base[0], locationUncertaintyM: -1 }, base[1]],
+    { spatialWindowM: 1000, temporalWindowMinutes: 30 },
+  ));
+});
