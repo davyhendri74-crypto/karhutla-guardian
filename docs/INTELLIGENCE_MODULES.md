@@ -30,6 +30,16 @@ The multi-sensor layer separates provider observations from analytical event can
 
 The database schema provides storage and integrity constraints only. It does not yet implement a production clustering worker or calculate cluster membership automatically.
 
+
+## 2A. Conservative spatiotemporal clustering engine
+
+A pure TypeScript analytical primitive is available at `supabase/functions/cluster-events/cluster.ts`.
+It uses deterministic ordering, Haversine distance, explicit spatial/temporal windows, and a complete-link membership constraint: a new detection must fit the configured distance and total time span against every member. This reduces unbounded chain-link clusters. Output includes detection IDs, time bounds, spherical center, distinct source/sensor labels, and maximum pairwise distance.
+
+The engine deliberately does not compare confidence values across providers, infer fire probability, write to the database, or issue alerts. It emits groups with at least two observations; singleton detections remain in the source ledger. It currently treats the supplied coordinates as point estimates and does not model provider geolocation uncertainty. Window values must therefore be selected and validated against sensor/product characteristics before operational use.
+
+Regression tests cover cross-sensor grouping, spatial and temporal exclusion, chain-link prevention, determinism, invalid input and distance calculation. This module is not yet a deployed Supabase worker and does not populate `kg_fire_events` automatically.
+
 ## 3. Fire Risk Analytics
 Tujuan modul adalah estimasi risiko relatif pada unit wilayah dan periode tertentu. Modul menggabungkan empat kelompok fitur:
 
