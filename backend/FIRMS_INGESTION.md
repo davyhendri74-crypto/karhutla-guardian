@@ -53,3 +53,9 @@ The function requires a valid Supabase access token and an existing `kg_user_rol
 - Marks a run `partial` when some provider rows are rejected; records rejected-row counts in audit metadata.
 - Keeps all satellite detections `unverified`; no automated alert is issued.
 - These are source-level safeguards only. The Edge Function has not yet been deployed or integration-tested against a dedicated Supabase project and live NASA credentials.
+
+
+## Operational semantics clarified (10 December 2026)
+- The API response reports `records_submitted_to_upsert`: the number of validated rows sent to Postgres upsert batches. It is **not** a database-confirmed count of newly inserted versus updated rows; the legacy audit column `records_upserted` currently stores this submitted-row count for compatibility.
+- Provider/database exception details remain in the restricted ingestion audit record for administrator diagnosis. The public function response returns a generic failure message and does not echo internal error strings.
+- These source changes still require deployment and integration tests before they affect the hosted service.
