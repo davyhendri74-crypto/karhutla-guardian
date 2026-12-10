@@ -7,6 +7,8 @@ export type Detection = {
   longitude: number;
   source: string;
   sensor: string;
+  // Horizontal uncertainty radius in metres, when supplied by the source/product.
+  locationUncertaintyM?: number;
 };
 
 export type Cluster = {
@@ -20,6 +22,7 @@ export type Cluster = {
   sources: string[];
   sensors: string[];
   maxPairwiseDistanceM: number;
+  maxUncertaintyAdjustedDistanceM: number;
 };
 
 export type ClusterOptions = {
@@ -71,6 +74,10 @@ function validate(detections: Detection[], options: ClusterOptions): void {
       throw new Error(`Invalid coordinates for detection ${item.id}.`);
     }
     timestamp(item.detectedAt);
+    if (item.locationUncertaintyM !== undefined &&
+        (!Number.isFinite(item.locationUncertaintyM) || item.locationUncertaintyM < 0 || item.locationUncertaintyM > MAX_SPATIAL_WINDOW_M)) {
+      throw new Error(`Invalid location uncertainty for detection ${item.id}.`);
+    }
   }
 }
 
@@ -110,10 +117,15 @@ export function clusterDetections(
       const times = members.map((member) => timestamp(member.detectedAt));
       const temporalSpan = Math.max(...times, time) - Math.min(...times, time);
       const distances = members.map((member) => haversineMeters(detection, member));
-      const maxDistance = Math.max(...distances);
+      // Conservative uncertainty envelope: both location-error radii are added
+      // to center distance. Unknown uncertainty defaults to zero and is flagged
+      // as absent in source metadata; it is never silently inferred.
+      const adjustedDistances = members.map((member, i) => distances[i] +
+        (detection.locationUncertaintyM ?? 0) + (member.locationUncertaintyM ?? 0));
+      const maxAdjustedDistance = Math.max(...adjustedDistances);
       const fits = temporalSpan <= maxWindowMs &&
-        maxDistance <= options.spatialWindowM;
-      return { index, fits, maxDistance, meanDistance: distances.reduce((s, v) => s + v, 0) / distances.length };
+        maxAdjustedDistance <= options.spatialWindowM;
+      return { index, fits, maxAdjustedDistance, meanDistance: adjustedDistances.reduce((s, v) => s + v, 0) / adjustedDistances.length };
     }).filter((candidate) => candidate.fits)
       .sort((a, b) => a.meanDistance - b.meanDistance || a.index - b.index);
 
@@ -126,9 +138,13 @@ export function clusterDetections(
     const sources = [...new Set(members.map((item) => item.source))].sort();
     const sensors = [...new Set(members.map((item) => item.sensor))].sort();
     let maxPairwiseDistanceM = 0;
+    let maxUncertaintyAdjustedDistanceM = 0;
     for (let i = 0; i < members.length; i++) {
       for (let j = i + 1; j < members.length; j++) {
-        maxPairwiseDistanceM = Math.max(maxPairwiseDistanceM, haversineMeters(members[i], members[j]));
+        const centerDistance = haversineMeters(members[i], members[j]);
+        maxPairwiseDistanceM = Math.max(maxPairwiseDistanceM, centerDistance);
+        maxUncertaintyAdjustedDistanceM = Math.max(maxUncertaintyAdjustedDistanceM,
+          centerDistance + (members[i].locationUncertaintyM ?? 0) + (members[j].locationUncertaintyM ?? 0));
       }
     }
     const times = members.map((item) => timestamp(item.detectedAt));
@@ -143,6 +159,7 @@ export function clusterDetections(
       sources,
       sensors,
       maxPairwiseDistanceM,
+      maxUncertaintyAdjustedDistanceM,
     };
   }).sort((a, b) => a.firstDetectedAt.localeCompare(b.firstDetectedAt) ||
     a.detectionIds[0].localeCompare(b.detectionIds[0]));
