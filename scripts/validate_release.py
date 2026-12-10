@@ -71,10 +71,10 @@ else:
 function = ROOT / "supabase" / "functions" / "ingest-firms" / "index.ts"
 require_markers(
     function,
-    ("FIRMS_MAP_KEY", "SUPABASE_SERVICE_ROLE_KEY", "kg_user_roles",
+    ("firms_map_key", "supabase_service_role_key", "kg_user_roles",
      'role.role_name !== "admin"', 'verification_status: "unverified"',
-     "MAX_CSV_BYTES", "FETCH_TIMEOUT_MS",
-     "Ingestion failed. Check the administrator run log."),
+     "max_csv_bytes", "fetch_timeout_ms",
+     "ingestion failed. check the administrator run log."),
     "NASA FIRMS ingestion function",
 )
 
