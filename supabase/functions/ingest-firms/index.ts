@@ -5,6 +5,7 @@
 // Optional env: KG_FIRMS_SOURCE, KG_FIRMS_DAY_RANGE, KG_ALLOWED_ORIGIN.
 // Never expose secrets in portal JavaScript, GitHub, or a mobile client.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { parseCsv } from "./csv.ts";
 
 const DEFAULT_ORIGIN = "https://davyhendri74-crypto.github.io";
 const ALLOWED_ORIGIN = Deno.env.get("KG_ALLOWED_ORIGIN") ?? DEFAULT_ORIGIN;
@@ -24,34 +25,6 @@ function headers(origin?: string | null) {
 }
 function json(status: number, body: Record<string, unknown>, origin?: string | null) {
   return new Response(JSON.stringify(body), { status, headers: headers(origin) });
-}
-function parseCsvLine(line: string): string[] {
-  const out: string[] = [];
-  let value = "", quoted = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (ch === '"') {
-      if (quoted && line[i + 1] === '"') { value += '"'; i++; }
-      else quoted = !quoted;
-    } else if (ch === "," && !quoted) {
-      out.push(value); value = "";
-    } else value += ch;
-  }
-  if (quoted) throw new Error("Malformed CSV: unterminated quoted field.");
-  out.push(value);
-  return out;
-}
-function parseCsv(csv: string): Record<string, string>[] {
-  const lines = csv.replace(/^\uFEFF/, "").split(/\r?\n/).filter((x) => x.trim().length);
-  if (!lines.length) return [];
-  const headers = parseCsvLine(lines[0]).map((x) => x.trim());
-  if (!headers.includes("latitude") || !headers.includes("longitude")) {
-    throw new Error("NASA FIRMS response is missing required latitude/longitude columns.");
-  }
-  return lines.slice(1).map((line) => {
-    const values = parseCsvLine(line);
-    return Object.fromEntries(headers.map((h, i) => [h, values[i] ?? ""]));
-  });
 }
 function finite(v: string | undefined): number | null {
   if (!v || v.trim() === "") return null;
@@ -223,6 +196,7 @@ Deno.serve(async (req) => {
       completed_at: new Date().toISOString(), records_received: rawRows.length,
       records_upserted: submittedToUpsert, run_status: finalStatus,
       metadata: { provider: "NASA FIRMS", source: config.source, valid_records: records.length,
+        records_submitted_to_upsert: submittedToUpsert,
         rejected_records: rawRows.length - records.length },
     }).eq("id", run.id);
     if (auditError) throw new Error("Data saved, but audit finalization failed: " + auditError.message);
