@@ -26,3 +26,9 @@ Each check records its source, dataset, check name, pass/warning/fail/not_run st
 
 ## Security
 RLS is enabled and no browser policies are granted for these operational tables. Keep service credentials server-side. Status transitions require a trusted administrative workflow; do not mark a source connected merely because its API key exists.
+
+
+## Observation freshness metadata
+Each accepted NASA FIRMS row stores the ingestion timestamp and the signed observation age in minutes at ingestion. Negative age is explicitly flagged as a provider timestamp later than the ingestion clock; it is not silently clamped to zero. The ingestion audit also records the count of future-dated observations and the oldest observation age in the batch.
+
+These fields are point-in-time provenance, not a universal freshness verdict. A consumer must interpret age against the selected FIRMS product, its documented latency, acquisition cadence, and any provider clock limitations. Never infer that a batch is current solely because ingestion succeeded. Never reinterpret an empty response as proof of no fire without a separately verified provider response and coverage context.
