@@ -127,7 +127,7 @@ footer{color:#819d8c}
   <div class="card"><b>Release gate sebelum operasi</b><ul><li>Feed resmi tersedia dan provenance tersimpan.</li><li>Validasi koordinat, waktu, duplikasi, dan kualitas sumber lulus.</li><li>Model risiko diuji pada data historis terverifikasi.</li><li>RLS, autentikasi, role, bukti privat, dan audit diuji.</li><li>Runbook, eskalasi, pemulihan, dan persetujuan notifikasi disahkan.</li></ul><p class="muted">Portal ini belum memenuhi seluruh gate produksi. Panel ini tidak mengklaim adanya data, sensor, atau layanan aktif.</p></div>
  </div>
 </section>
-</main><footer>Karhutla Guardian · Portal mobile · Build 0.13.0 · Landscape Intelligence Experience · Laporan demo hanya tersimpan di browser, belum tersinkron.</footer>
+</main><footer>Karhutla Guardian · Portal mobile · Build 0.14.0 · Landscape Intelligence Experience · Laporan demo hanya tersimpan di browser, belum tersinkron.</footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
 </script><script>
 const pages=["overview","mapview","hotspots","risk","verify","reports","data","sources","quality"];function showPage(id){pages.forEach(p=>document.getElementById(p).classList.toggle("hidden",p!==id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));if(id==="mapview")setTimeout(()=>window.mapLarge?.invalidateSize(),120)}document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
