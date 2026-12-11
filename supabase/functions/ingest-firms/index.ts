@@ -6,6 +6,7 @@
 // Never expose secrets in portal JavaScript, GitHub, or a mobile client.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { parseCsv } from "./csv.ts";
+import { observationFreshness } from "./freshness.ts";
 
 const DEFAULT_ORIGIN = "https://davyhendri74-crypto.github.io";
 const ALLOWED_ORIGIN = Deno.env.get("KG_ALLOWED_ORIGIN") ?? DEFAULT_ORIGIN;
@@ -155,6 +156,9 @@ Deno.serve(async (req) => {
 
     const rawRows = parseCsv(body);
     const records = [];
+    const ingestedAt = new Date().toISOString();
+    let futureTimestampRecords = 0;
+    let oldestObservationAgeMinutes: number | null = null;
     for (const row of rawRows) {
       const lat = finite(row.latitude), lon = finite(row.longitude);
       const date = (row.acq_date ?? "").trim();
@@ -164,6 +168,11 @@ Deno.serve(async (req) => {
           Number(time.slice(0, 2)) > 23 || Number(time.slice(2)) > 59) continue;
       const detectedAt = new Date(date + "T" + time.slice(0, 2) + ":" + time.slice(2) + ":00Z");
       const satellite = row.satellite || row.instrument || config.source;
+      const freshness = observationFreshness(detectedAt.toISOString(), ingestedAt);
+      if (freshness.timestampInFuture) futureTimestampRecords++;
+      oldestObservationAgeMinutes = oldestObservationAgeMinutes === null
+        ? freshness.observationAgeMinutes
+        : Math.max(oldestObservationAgeMinutes, freshness.observationAgeMinutes);
       const sourceRecordId = await fingerprint([
         config.source, satellite, date, time, lat.toFixed(5), lon.toFixed(5), row.version ?? "",
       ].join("|"));
@@ -178,7 +187,11 @@ Deno.serve(async (req) => {
           frp: finite(row.frp), brightness_ti4: finite(row.bright_ti4),
           brightness_ti5: finite(row.bright_ti5), scan: finite(row.scan),
           track: finite(row.track), daynight: row.daynight ?? null,
-          product_version: row.version ?? null, raw_attributes: row,
+          product_version: row.version ?? null,
+          ingested_at: ingestedAt,
+          observation_age_minutes_at_ingestion: freshness.observationAgeMinutes,
+          provider_timestamp_in_future: freshness.timestampInFuture,
+          raw_attributes: row,
         },
       });
     }
@@ -197,7 +210,10 @@ Deno.serve(async (req) => {
       records_upserted: submittedToUpsert, run_status: finalStatus,
       metadata: { provider: "NASA FIRMS", source: config.source, valid_records: records.length,
         records_submitted_to_upsert: submittedToUpsert,
-        rejected_records: rawRows.length - records.length },
+        rejected_records: rawRows.length - records.length,
+        ingested_at: ingestedAt,
+        future_timestamp_records: futureTimestampRecords,
+        oldest_observation_age_minutes: oldestObservationAgeMinutes },
     }).eq("id", run.id);
     if (auditError) throw new Error("Data saved, but audit finalization failed: " + auditError.message);
 
@@ -205,6 +221,8 @@ Deno.serve(async (req) => {
       run_id: run.id, source: config.source, records_received: rawRows.length,
       valid_records: records.length, records_submitted_to_upsert: submittedToUpsert, run_status: finalStatus,
       verification_status: "unverified",
+      freshness: { ingested_at: ingestedAt, future_timestamp_records: futureTimestampRecords,
+        oldest_observation_age_minutes: oldestObservationAgeMinutes },
       note: "Satellite detections are not confirmed fires; field verification is required.",
     }, origin);
   } catch (error) {
