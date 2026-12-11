@@ -40,9 +40,13 @@ jobs:
           deno-version: v2.x
       - name: Test NASA FIRMS CSV parser
         run: deno test supabase/functions/ingest-firms/csv_test.ts
+      - name: Test observation freshness calculations
+        run: deno test supabase/functions/ingest-firms/freshness_test.ts
       - name: Test event clustering engine
         run: deno test supabase/functions/cluster-events/cluster_test.ts
       - name: Type-check NASA FIRMS Edge Function
         run: deno check supabase/functions/ingest-firms/index.ts
+      - name: Type-check ingestion freshness module
+        run: deno check supabase/functions/ingest-firms/freshness.ts
       - name: Type-check event clustering engine
         run: deno check supabase/functions/cluster-events/cluster.ts
