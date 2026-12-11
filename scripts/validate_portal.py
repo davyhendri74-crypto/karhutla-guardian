@@ -53,7 +53,7 @@ SW = ROOT / "portal" / "sw.js"
 if not SW.exists():
     fail("portal service worker is missing")
 sw = SW.read_text(encoding="utf-8")
-if 'const CACHE = "kg-portal-shell-v4"' not in sw:
+if 'const CACHE = "kg-portal-shell-v5"' not in sw:
     fail("service worker cache version is stale")
 if 'request.mode === "navigate"' not in sw or 'fetch(request)' not in sw:
     fail("service worker must prefer network for page navigation")
@@ -74,8 +74,8 @@ if missing:
     fail("missing required portal elements: " + ", ".join(missing))
 if "quality" not in parser.nav_targets or "quality" not in parser.sections:
     fail("quality and evidence intelligence page must be reachable from navigation")
-if "Build 0.13.0" not in html:
-    fail("portal build version is stale; expected Build 0.13.0")
+if "Build 0.14.0" not in html:
+    fail("portal build version is stale; expected Build 0.14.0")
 for marker in ['MAX_LOCAL_REPORTS=500', 'Number(lat)<-90', 'Number(lon)>180', 'Penyimpanan browser penuh atau diblokir', 'Bukan laporan server', 'clearReportsBtn', 'localStorage.removeItem(KEY)', 'Ekspor cadangan sebelum menghapus']:
     if marker not in html:
         fail("local report safeguards missing: " + marker)
