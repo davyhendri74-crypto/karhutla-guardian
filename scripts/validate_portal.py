@@ -76,6 +76,9 @@ if "quality" not in parser.nav_targets or "quality" not in parser.sections:
     fail("quality and evidence intelligence page must be reachable from navigation")
 if "Build 0.13.0" not in html:
     fail("portal build version is stale; expected Build 0.13.0")
+for marker in ['MAX_LOCAL_REPORTS=500', 'Number(lat)<-90', 'Number(lon)>180', 'Penyimpanan browser penuh atau diblokir', 'Bukan laporan server']:
+    if marker not in html:
+        fail("local report safeguards missing: " + marker)
 for marker in ['PWA controller aktif', 'Koneksi jaringan browser', 'Backend operasional']:
     if marker not in html:
         fail("portal diagnostics missing required state: " + marker)
