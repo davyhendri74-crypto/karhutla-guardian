@@ -6,7 +6,7 @@
 // Never expose secrets in portal JavaScript, GitHub, or a mobile client.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { parseCsv } from "./csv.ts";
-import { observationFreshness } from "./freshness.ts";
+import { classifyObservationFreshness, observationFreshness } from "./freshness.ts";
 
 const DEFAULT_ORIGIN = "https://davyhendri74-crypto.github.io";
 const ALLOWED_ORIGIN = Deno.env.get("KG_ALLOWED_ORIGIN") ?? DEFAULT_ORIGIN;
@@ -45,6 +45,8 @@ function parseConfig() {
   const bbox = Deno.env.get("KG_FIRMS_BBOX") ?? "";
   const source = Deno.env.get("KG_FIRMS_SOURCE") ?? "VIIRS_NOAA20_NRT";
   const dayRange = Number(Deno.env.get("KG_FIRMS_DAY_RANGE") ?? "1");
+  const maxAgeRaw = Deno.env.get("KG_FIRMS_MAX_AGE_MINUTES");
+  const maxAgeMinutes = maxAgeRaw === undefined || maxAgeRaw.trim() === "" ? null : Number(maxAgeRaw);
   const validSources = new Set([
     "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT", "VIIRS_SNPP_NRT", "MODIS_NRT",
     "VIIRS_NOAA20_SP", "VIIRS_NOAA21_SP", "VIIRS_SNPP_SP", "MODIS_SP",
@@ -53,10 +55,11 @@ function parseConfig() {
   if (coords.length !== 4 || coords.some((x) => !Number.isFinite(x)) ||
       coords[0] < -180 || coords[2] > 180 || coords[1] < -90 || coords[3] > 90 ||
       coords[0] >= coords[2] || coords[1] >= coords[3] ||
-      !validSources.has(source) || !Number.isInteger(dayRange) || dayRange < 1 || dayRange > 5) {
+      !validSources.has(source) || !Number.isInteger(dayRange) || dayRange < 1 || dayRange > 5 ||
+      (maxAgeMinutes !== null && (!Number.isInteger(maxAgeMinutes) || maxAgeMinutes < 1))) {
     throw new Error("Invalid server-side FIRMS area/source/day-range configuration.");
   }
-  return { bbox, source, dayRange };
+  return { bbox, source, dayRange, maxAgeMinutes };
 }
 
 Deno.serve(async (req) => {
@@ -158,6 +161,8 @@ Deno.serve(async (req) => {
     const records = [];
     const ingestedAt = new Date().toISOString();
     let futureTimestampRecords = 0;
+    let staleRecords = 0;
+    let policyEligibleRecords = 0;
     let oldestObservationAgeMinutes: number | null = null;
     for (const row of rawRows) {
       const lat = finite(row.latitude), lon = finite(row.longitude);
@@ -170,6 +175,9 @@ Deno.serve(async (req) => {
       const satellite = row.satellite || row.instrument || config.source;
       const freshness = observationFreshness(detectedAt.toISOString(), ingestedAt);
       if (freshness.timestampInFuture) futureTimestampRecords++;
+      const freshnessStatus = classifyObservationFreshness(freshness.observationAgeMinutes, config.maxAgeMinutes);
+      if (freshnessStatus === "stale") staleRecords++;
+      if (freshnessStatus === "within_policy") policyEligibleRecords++;
       oldestObservationAgeMinutes = oldestObservationAgeMinutes === null
         ? freshness.observationAgeMinutes
         : Math.max(oldestObservationAgeMinutes, freshness.observationAgeMinutes);
@@ -191,6 +199,8 @@ Deno.serve(async (req) => {
           ingested_at: ingestedAt,
           observation_age_minutes_at_ingestion: freshness.observationAgeMinutes,
           provider_timestamp_in_future: freshness.timestampInFuture,
+          freshness_status_at_ingestion: freshnessStatus,
+          freshness_policy_max_age_minutes: config.maxAgeMinutes,
           raw_attributes: row,
         },
       });
@@ -213,6 +223,9 @@ Deno.serve(async (req) => {
         rejected_records: rawRows.length - records.length,
         ingested_at: ingestedAt,
         future_timestamp_records: futureTimestampRecords,
+        stale_records: staleRecords,
+        within_policy_records: policyEligibleRecords,
+        freshness_policy_max_age_minutes: config.maxAgeMinutes,
         oldest_observation_age_minutes: oldestObservationAgeMinutes },
     }).eq("id", run.id);
     if (auditError) throw new Error("Data saved, but audit finalization failed: " + auditError.message);
@@ -222,6 +235,9 @@ Deno.serve(async (req) => {
       valid_records: records.length, records_submitted_to_upsert: submittedToUpsert, run_status: finalStatus,
       verification_status: "unverified",
       freshness: { ingested_at: ingestedAt, future_timestamp_records: futureTimestampRecords,
+        stale_records: staleRecords, within_policy_records: policyEligibleRecords,
+        policy_max_age_minutes: config.maxAgeMinutes,
+        assessment: config.maxAgeMinutes === null ? "not_assessed" : "policy_assessed",
         oldest_observation_age_minutes: oldestObservationAgeMinutes },
       note: "Satellite detections are not confirmed fires; field verification is required.",
     }, origin);
