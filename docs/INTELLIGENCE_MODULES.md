@@ -40,6 +40,10 @@ The engine deliberately does not compare confidence values across providers, inf
 
 Regression tests cover cross-sensor grouping, spatial and temporal exclusion, chain-link prevention, determinism, invalid input and distance calculation. This module is not yet a deployed Supabase worker and does not populate `kg_fire_events` automatically.
 
+### 2B. Evidence completeness assessment
+
+A deterministic helper is available at `supabase/functions/cluster-events/evidence.ts`. It summarizes freshness coverage, stale/future/not-assessed observations, source and sensor diversity, and coverage of reported horizontal location uncertainty. It emits explicit evidence flags and a documentation-completeness label (`incomplete`, `partially_assessed`, `well_documented`). The label is not a fire likelihood, confidence score, severity rating, or confirmation. Provider confidence values are not combined. Freshness refers only to the ingestion-time policy result. Tests cover complete evidence, explicit quality flags, and exact cluster membership.
+
 ## 3. Fire Risk Analytics
 Tujuan modul adalah estimasi risiko relatif pada unit wilayah dan periode tertentu. Modul menggabungkan empat kelompok fitur:
 
