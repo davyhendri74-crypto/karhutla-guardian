@@ -16,3 +16,22 @@ export function observationFreshness(detectedAt: string, ingestedAt: string): {
     timestampInFuture: age < 0,
   };
 }
+
+export type FreshnessStatus = "not_assessed" | "future_timestamp" | "stale" | "within_policy";
+
+// A freshness limit is a product-specific operational policy, never a guessed default.
+export function classifyObservationFreshness(
+  observationAgeMinutes: number,
+  maxAgeMinutes: number | null,
+): FreshnessStatus {
+  if (!Number.isFinite(observationAgeMinutes)) {
+    throw new RangeError("Observation age must be finite.");
+  }
+  if (maxAgeMinutes !== null &&
+      (!Number.isInteger(maxAgeMinutes) || maxAgeMinutes < 1)) {
+    throw new RangeError("Freshness policy must be a positive whole number of minutes.");
+  }
+  if (observationAgeMinutes < 0) return "future_timestamp";
+  if (maxAgeMinutes === null) return "not_assessed";
+  return observationAgeMinutes > maxAgeMinutes ? "stale" : "within_policy";
+}
