@@ -73,7 +73,7 @@ require_markers(
     function,
     ("firms_map_key", "supabase_service_role_key", "kg_user_roles",
      'role.role_name !== "admin"', 'verification_status: "unverified"',
-     "max_csv_bytes", "fetch_timeout_ms", "observationfreshness", "observation_age_minutes_at_ingestion", "provider_timestamp_in_future", "future_timestamp_records",
+     "max_csv_bytes", "fetch_timeout_ms", "observationfreshness", "classifyobservationfreshness", "observation_age_minutes_at_ingestion", "provider_timestamp_in_future", "freshness_status_at_ingestion", "future_timestamp_records", "stale_records", "kg_firms_max_age_minutes",
      "ingestion failed. check the administrator run log."),
     "NASA FIRMS ingestion function",
 )
