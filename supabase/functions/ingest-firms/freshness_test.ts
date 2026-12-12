@@ -21,3 +21,25 @@ Deno.test("rejects invalid timestamps instead of inventing an age", () => {
     RangeError,
   );
 });
+
+import { classifyObservationFreshness } from "./freshness.ts";
+
+Deno.test("does not invent a freshness policy when no limit is configured", () => {
+  assertEquals(classifyObservationFreshness(999, null), "not_assessed");
+});
+
+Deno.test("classifies an observation within the configured policy", () => {
+  assertEquals(classifyObservationFreshness(60, 120), "within_policy");
+});
+
+Deno.test("classifies an observation older than the configured policy", () => {
+  assertEquals(classifyObservationFreshness(121, 120), "stale");
+});
+
+Deno.test("future timestamp takes precedence over an age policy", () => {
+  assertEquals(classifyObservationFreshness(-2, 120), "future_timestamp");
+});
+
+Deno.test("rejects invalid freshness policy thresholds", () => {
+  assertThrows(() => classifyObservationFreshness(10, 0), RangeError);
+});
