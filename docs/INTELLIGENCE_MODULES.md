@@ -44,6 +44,10 @@ Regression tests cover cross-sensor grouping, spatial and temporal exclusion, ch
 
 A deterministic helper is available at `supabase/functions/cluster-events/evidence.ts`. It summarizes freshness coverage, stale/future/not-assessed observations, source and sensor diversity, and coverage of reported horizontal location uncertainty. It emits explicit evidence flags and a documentation-completeness label (`incomplete`, `partially_assessed`, `well_documented`). The label is not a fire likelihood, confidence score, severity rating, or confirmation. Provider confidence values are not combined. Freshness refers only to the ingestion-time policy result. Tests cover complete evidence, explicit quality flags, exact cluster membership, and rejection of mismatched source, sensor, and time metadata.
 
+### 2C. Idempotent candidate-event persistence planning
+
+A pure planner is available at `supabase/functions/cluster-events/event_plan.ts`. It validates that cluster members map one-to-one to UUID hotspot records and that source, sensor, and time metadata match the observations. It prepares a candidate-only event payload and membership rows, with a deterministic SHA-256 event key derived from the algorithm version and sorted detection IDs. Reprocessing the same membership with the same algorithm version yields the same key; a version change yields a different key. The planner performs no database writes, does not merge or close existing events, and cannot confirm fires or issue alerts. A trusted server-side transaction and database uniqueness/conflict policy are still required before production use. Tests cover deterministic keys, versioning, membership validation, and metadata consistency.
+
 ## 3. Fire Risk Analytics
 Tujuan modul adalah estimasi risiko relatif pada unit wilayah dan periode tertentu. Modul menggabungkan empat kelompok fitur:
 
