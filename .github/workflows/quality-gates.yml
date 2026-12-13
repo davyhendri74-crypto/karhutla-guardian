@@ -54,3 +54,7 @@ jobs:
         run: deno check supabase/functions/cluster-events/cluster.ts
       - name: Type-check event evidence assessment
         run: deno check supabase/functions/cluster-events/evidence.ts
+      - name: Test candidate event persistence planner
+        run: deno test supabase/functions/cluster-events/event_plan_test.ts
+      - name: Type-check candidate event persistence planner
+        run: deno check supabase/functions/cluster-events/event_plan.ts
