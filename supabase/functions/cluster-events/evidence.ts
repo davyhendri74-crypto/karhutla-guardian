@@ -38,6 +38,10 @@ export function assessClusterEvidence(
       detections.length < 2) {
     throw new Error("Evidence detections must match the cluster count and contain at least two records.");
   }
+  if (new Set(cluster.detectionIds).size !== cluster.detectionIds.length ||
+      cluster.detectionIds.length !== cluster.detectionCount) {
+    throw new Error("Cluster detection IDs and detection count are inconsistent.");
+  }
   const ids = new Set<string>();
   for (const item of detections) {
     if (!item.id.trim() || ids.has(item.id) || !cluster.detectionIds.includes(item.id)) {
@@ -55,6 +59,21 @@ export function assessClusterEvidence(
   if (ids.size !== cluster.detectionIds.length ||
       cluster.detectionIds.some((id) => !ids.has(id))) {
     throw new Error("Evidence records do not exactly match cluster membership.");
+  }
+
+  const actualSources = [...new Set(detections.map((d) => d.source))].sort();
+  const actualSensors = [...new Set(detections.map((d) => d.sensor))].sort();
+  const actualTimes = detections.map((d) => Date.parse(d.detectedAt));
+  if (actualTimes.some((time) => !Number.isFinite(time))) {
+    throw new Error("Evidence contains an invalid detection timestamp.");
+  }
+  const expectedFirst = new Date(Math.min(...actualTimes)).toISOString();
+  const expectedLast = new Date(Math.max(...actualTimes)).toISOString();
+  if (JSON.stringify(actualSources) !== JSON.stringify([...cluster.sources].sort()) ||
+      JSON.stringify(actualSensors) !== JSON.stringify([...cluster.sensors].sort()) ||
+      cluster.distinctSensorCount !== actualSensors.length ||
+      cluster.firstDetectedAt !== expectedFirst || cluster.lastDetectedAt !== expectedLast) {
+    throw new Error("Cluster source, sensor, or time metadata does not match its evidence records.");
   }
 
   const count = detections.length;
