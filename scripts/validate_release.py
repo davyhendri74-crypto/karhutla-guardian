@@ -53,6 +53,15 @@ require_markers(
     "Multi-sensor candidate event migration",
 )
 
+require_markers(
+    migrations_dir / "20261214000000_transactional_event_persistence.sql",
+    ("kg_persist_candidate_fire_event", "security definer", "request.jwt.claim.role",
+     "pg_advisory_xact_lock", "on conflict (event_code) do nothing",
+     "hotspot already belongs to another active candidate event",
+     "candidate_persisted", "revoke all on function", "to service_role"),
+    "Atomic candidate-event persistence migration",
+)
+
 if len(versions) != len(set(versions)):
     errors.append("Duplicate migration version timestamps found.")
 if versions != sorted(versions):
