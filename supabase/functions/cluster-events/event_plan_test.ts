@@ -43,3 +43,24 @@ Deno.test("rejects mismatched source metadata", async () => {
     { ...cluster, sources: ["OTHER"] }, raw, options,
   ));
 });
+
+Deno.test("rejects cluster geometry beyond the configured spatial window", async () => {
+  await assertRejects(() => prepareCandidateEventPlan(
+    { ...cluster, maxUncertaintyAdjustedDistanceM: options.spatialWindowM + 1 },
+    raw, options,
+  ));
+});
+
+Deno.test("rejects cluster temporal span beyond the configured window", async () => {
+  await assertRejects(() => prepareCandidateEventPlan(
+    { ...cluster, lastDetectedAt: "2026-12-10T01:00:00.000Z" },
+    raw, options,
+  ));
+});
+
+Deno.test("rejects invalid cluster center coordinates", async () => {
+  await assertRejects(() => prepareCandidateEventPlan(
+    { ...cluster, centerLatitude: 91 },
+    raw, options,
+  ));
+});
