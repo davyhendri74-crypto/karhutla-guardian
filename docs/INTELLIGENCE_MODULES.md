@@ -42,7 +42,7 @@ Regression tests cover cross-sensor grouping, spatial and temporal exclusion, ch
 
 ### 2B. Evidence completeness assessment
 
-A deterministic helper is available at `supabase/functions/cluster-events/evidence.ts`. It summarizes freshness coverage, stale/future/not-assessed observations, source and sensor diversity, and coverage of reported horizontal location uncertainty. It emits explicit evidence flags and a documentation-completeness label (`incomplete`, `partially_assessed`, `well_documented`). The label is not a fire likelihood, confidence score, severity rating, or confirmation. Provider confidence values are not combined. Freshness refers only to the ingestion-time policy result. Tests cover complete evidence, explicit quality flags, and exact cluster membership.
+A deterministic helper is available at `supabase/functions/cluster-events/evidence.ts`. It summarizes freshness coverage, stale/future/not-assessed observations, source and sensor diversity, and coverage of reported horizontal location uncertainty. It emits explicit evidence flags and a documentation-completeness label (`incomplete`, `partially_assessed`, `well_documented`). The label is not a fire likelihood, confidence score, severity rating, or confirmation. Provider confidence values are not combined. Freshness refers only to the ingestion-time policy result. Tests cover complete evidence, explicit quality flags, exact cluster membership, and rejection of mismatched source, sensor, and time metadata.
 
 ## 3. Fire Risk Analytics
 Tujuan modul adalah estimasi risiko relatif pada unit wilayah dan periode tertentu. Modul menggabungkan empat kelompok fitur:
