@@ -81,6 +81,21 @@ export async function prepareCandidateEventPlan(
       new Date(lastMs).toISOString() !== cluster.lastDetectedAt) {
     throw new Error("Cluster time bounds do not match detection timestamps.");
   }
+  if ((lastMs - firstMs) > options.temporalWindowMinutes * 60_000) {
+    throw new Error("Cluster temporal span exceeds the persistence policy window.");
+  }
+  if (!Number.isFinite(cluster.centerLatitude) || cluster.centerLatitude < -90 ||
+      cluster.centerLatitude > 90 || !Number.isFinite(cluster.centerLongitude) ||
+      cluster.centerLongitude < -180 || cluster.centerLongitude > 180) {
+    throw new Error("Cluster center coordinates are invalid.");
+  }
+  if (!Number.isFinite(cluster.maxPairwiseDistanceM) ||
+      cluster.maxPairwiseDistanceM < 0 ||
+      !Number.isFinite(cluster.maxUncertaintyAdjustedDistanceM) ||
+      cluster.maxUncertaintyAdjustedDistanceM < cluster.maxPairwiseDistanceM ||
+      cluster.maxUncertaintyAdjustedDistanceM > options.spatialWindowM) {
+    throw new Error("Cluster geometry exceeds or violates the persistence policy window.");
+  }
   const eventCode = await stableEventCode(cluster.detectionIds, options.algorithmVersion);
   const memberships = ordered.map((d) => ({
     hotspot_id: d.id,
