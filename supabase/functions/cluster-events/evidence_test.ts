@@ -34,6 +34,13 @@ Deno.test("flags stale, future and unknown evidence explicitly", () => {
   assertEquals(result.evidenceFlags.includes("location_uncertainty_incomplete"), true);
 });
 
+Deno.test("rejects cluster metadata that disagrees with its evidence", () => {
+  const records: EvidenceDetection[] = raw.map((d) => ({ ...d, freshnessStatus: "within_policy" }));
+  assertThrows(() => assessClusterEvidence({ ...cluster, distinctSensorCount: 1 }, records));
+  assertThrows(() => assessClusterEvidence({ ...cluster, sources: ["UNRELATED"] }, records));
+  assertThrows(() => assessClusterEvidence({ ...cluster, firstDetectedAt: "2026-12-11T00:00:00.000Z" }, records));
+});
+
 Deno.test("rejects evidence that does not exactly match cluster membership", () => {
   assertThrows(() => assessClusterEvidence(cluster, [
     { ...raw[0], freshnessStatus: "within_policy" },
