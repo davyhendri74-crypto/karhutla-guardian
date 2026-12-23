@@ -50,7 +50,7 @@ footer{color:#819d8c}
 #kgGeoFile{font-size:12px}.leaflet-control-attribution{font-size:10px!important}.kg-map-legend{background:#0d2419eF;color:#e4f4e9;border:1px solid #3c674d;border-radius:10px;padding:9px 11px;font:11px system-ui;box-shadow:0 5px 20px #0005}.kg-map-legend b{display:block;margin-bottom:5px;color:#b9f4ca}.kg-map-legend span{display:block;margin:3px 0;color:#b8cbbd}
 </style></head><body>
 <header><div class="brand"><div class="logo">🌿</div><div><h1>KARHUTLA GUARDIAN</h1><div class="sub">EARLY WARNING & ENVIRONMENTAL MONITORING</div><div class="sub">Balai Gadang · Sungai Bangek · Kota Padang</div></div></div></header>
-<nav><button class="active" data-page="overview">Ringkasan</button><button data-page="mapview">Peta GIS</button><button data-page="hotspots">Hotspot</button><button data-page="risk">Analisis Risiko</button><button data-page="verify">Verifikasi</button><button data-page="reports">Laporan Lapangan</button><button data-page="data">Kesiapan Data</button><button data-page="sources">Sumber Data</button><button data-page="quality">Kualitas Data</button></nav>
+<nav><button class="active" data-page="overview">Ringkasan</button><button data-page="mapview">Peta GIS</button><button data-page="hotspots">Hotspot</button><button data-page="risk">Analisis Risiko</button><button data-page="verify">Verifikasi</button><button data-page="reports">Laporan Demo</button><button data-page="qrportal">QR & Laporan Online</button><button data-page="data">Kesiapan Data</button><button data-page="sources">Sumber Data</button><button data-page="quality">Kualitas Data</button></nav>
 <main><section class="heroKG"><div><div class="heroEyebrow"><span class="liveDot"></span> LANDSCAPE INTELLIGENCE PLATFORM · PILOT PADANG</div><h2>Protect the landscape.<br>Anticipate the fire.</h2><p>Platform pemantauan bentang alam yang menyatukan intelijen hotspot, analisis risiko kebakaran, dan verifikasi lapangan dalam satu alur kerja yang dapat diaudit.</p><div class="heroActions"><button class="btn" onclick="showPage('hotspots')">Explore Hotspot Intelligence ↗</button><button class="btn btn2" onclick="showPage('risk')">Open Risk Analytics</button></div><p style="font-size:11px;margin-top:14px;color:#a8c7b3">PILOT CONCEPT · BALAI GADANG — SUNGAI BANGKEK · PADANG, INDONESIA</p></div><div class="heroVisual" aria-hidden="true"><div class="radar"><span class="radarPoint"></span><span class="radarLabel">LANDSCAPE MONITORING GRID</span></div></div></section><div class="notice"><b>Mode demonstrasi.</b> Belum terhubung ke hotspot satelit, cuaca, sensor, CCTV, atau Supabase. Tidak ada nilai risiko maupun peringatan aktual. Marker peta hanya titik orientasi umum Kota Padang, bukan lokasi kejadian atau batas pilot terverifikasi.</div>
 <section id="overview"><div class="card" id="kgDiagnostics" style="margin-bottom:16px"><div class="head"><div><div class="sectionKicker">SYSTEM OBSERVABILITY</div><h2>Portal Diagnostics</h2><div class="muted">Pemeriksaan sisi browser; bukan bukti koneksi layanan backend.</div></div><button class="btn btn2" id="kgRunDiagnostics" type="button">Periksa ulang</button></div><div class="grid" id="kgDiagnosticGrid"><div class="empty">Memeriksa kesiapan browser…</div></div><p class="muted" id="kgDiagnosticNote" aria-live="polite">Status integrasi data operasional tetap menunggu konfigurasi backend dan uji koneksi.</p></div><div class="head"><div><div class="sectionKicker">01 / COMMAND CENTER</div><h2>Environmental Operations</h2><div class="muted">Situational awareness · Data provenance · Human verification</div></div><span class="tag">PROTOTYPE MODE</span></div>
 <div class="grid"><div class="card metric"><div class="muted">Hotspot terverifikasi</div><strong>—</strong><div class="muted">Sumber belum tersambung</div></div><div class="card metric"><div class="muted">Indeks risiko</div><strong>Belum dihitung</strong><div class="muted">Menunggu data valid</div></div><div class="card metric"><div class="muted">Laporan lokal</div><strong id="reportCount">0</strong><div class="muted">Browser perangkat ini</div></div><div class="card metric"><div class="muted">Sensor aktif</div><strong>—</strong><div class="muted">Telemetri belum tersedia</div></div></div>
@@ -127,10 +127,83 @@ footer{color:#819d8c}
   <div class="card"><b>Release gate sebelum operasi</b><ul><li>Feed resmi tersedia dan provenance tersimpan.</li><li>Validasi koordinat, waktu, duplikasi, dan kualitas sumber lulus.</li><li>Model risiko diuji pada data historis terverifikasi.</li><li>RLS, autentikasi, role, bukti privat, dan audit diuji.</li><li>Runbook, eskalasi, pemulihan, dan persetujuan notifikasi disahkan.</li></ul><p class="muted">Portal ini belum memenuhi seluruh gate produksi. Panel ini tidak mengklaim adanya data, sensor, atau layanan aktif.</p></div>
  </div>
 </section>
+
+<section id="qrportal" class="hidden">
+ <div class="head"><div><div class="sectionKicker">10 / FIELD OPERATIONS</div><h2>QR Location & Field Reporting</h2><div class="muted">Authenticated reporting · GPS evidence · Private photo storage</div></div><span class="tag">SUPABASE CONNECTOR</span></div>
+ <div class="card" style="margin-bottom:14px">
+  <b>1. Konfigurasi koneksi Supabase</b>
+  <p class="muted">Masukkan Project URL dan anon/publishable key dari Supabase Project Settings → API. Jangan pernah memasukkan service_role key di browser.</p>
+  <form id="kgConfigForm">
+   <div><label for="kgSupabaseUrl">Project URL</label><input id="kgSupabaseUrl" type="url" placeholder="https://PROJECT.supabase.co" required></div>
+   <div><label for="kgAnonKey">Anon / publishable key</label><input id="kgAnonKey" type="password" autocomplete="off" placeholder="sb_publishable_… atau anon JWT" required></div>
+   <div class="row"><button class="btn" type="submit">Simpan konfigurasi</button><button class="btn btn2" id="kgClearConfig" type="button">Hapus konfigurasi</button></div>
+   <div id="kgConfigStatus" class="muted" aria-live="polite">Koneksi belum dikonfigurasi pada browser ini.</div>
+  </form>
+ </div>
+ <div class="two">
+  <div class="card">
+   <b>2. Akun petugas / warga</b>
+   <form id="kgAuthForm">
+    <div><label for="kgEmail">Email</label><input id="kgEmail" type="email" autocomplete="username" required></div>
+    <div><label for="kgPassword">Password</label><input id="kgPassword" type="password" autocomplete="current-password" minlength="8" required></div>
+    <div class="row"><button class="btn" type="submit">Masuk</button><button class="btn btn2" id="kgSignUp" type="button">Daftar akun</button></div>
+    <button class="btn btn2" id="kgSignOut" type="button">Keluar</button>
+    <div id="kgAuthStatus" class="muted" aria-live="polite">Belum masuk.</div>
+   </form>
+  </div>
+  <div class="card">
+   <b>3. Status akses</b>
+   <div class="statusLine"><span>Sesi autentikasi</span><b id="kgSessionState">Belum aktif</b></div>
+   <div class="statusLine"><span>Identitas</span><b id="kgUserIdentity">—</b></div>
+   <div class="statusLine"><span>Peran aplikasi</span><b id="kgUserRole">Belum diperiksa</b></div>
+   <div class="statusLine"><span>Storage bukti</span><b id="kgStorageState">Belum diuji</b></div>
+   <p class="muted">Akses admin diberikan hanya jika role admin sudah ditetapkan pada tabel kg_user_roles.</p>
+  </div>
+ </div>
+ <div class="two" style="margin-top:14px">
+  <div class="card">
+   <b>4. QR Location Manager — admin</b>
+   <p class="muted">Buat QR unik untuk titik pemantauan. Token mentah hanya ditampilkan saat pembuatan; database menyimpan hash-nya.</p>
+   <form id="kgQrCreateForm">
+    <div><label for="kgLocCode">Kode lokasi</label><input id="kgLocCode" required placeholder="BG-RW01-001"></div>
+    <div><label for="kgLocName">Nama titik</label><input id="kgLocName" required placeholder="Pos pemantauan RW 01"></div>
+    <div><label for="kgLocDesc">Deskripsi (opsional)</label><input id="kgLocDesc"></div>
+    <div class="row"><div><label for="kgLocLat">Latitude</label><input id="kgLocLat" type="number" step="any" required></div><div><label for="kgLocLon">Longitude</label><input id="kgLocLon" type="number" step="any" required></div></div>
+    <div class="row"><div><label for="kgLocRw">RW</label><input id="kgLocRw"></div><div><label for="kgLocRt">RT</label><input id="kgLocRt"></div></div>
+    <button class="btn" type="submit">Buat QR lokasi</button>
+    <div id="kgQrCreateStatus" class="muted" aria-live="polite"></div>
+   </form>
+   <div id="kgQrOutput" class="hidden" style="margin-top:12px"><div id="kgQrCanvas" style="background:white;padding:12px;display:inline-block;border-radius:10px"></div><p id="kgQrLabel"></p><button class="btn btn2" id="kgQrDownload" type="button">Unduh QR PNG</button></div>
+  </div>
+  <div class="card">
+   <b>5. Laporan lapangan — akun terautentikasi</b>
+   <p class="muted">Pindai QR atau masukkan token dari QR. Laporan akan dikaitkan dengan titik yang terdaftar.</p>
+   <form id="kgFieldReportForm">
+    <div><label for="kgQrToken">Token QR / parameter QR</label><input id="kgQrToken" required placeholder="Token QR lokasi"></div>
+    <button class="btn btn2" id="kgResolveQr" type="button">Validasi QR lokasi</button>
+    <div id="kgResolvedLocation" class="muted" aria-live="polite">Lokasi belum divalidasi.</div>
+    <div><label for="kgReportCategory">Kategori laporan</label><select id="kgReportCategory"><option value="normal">Kondisi normal</option><option value="smoke_suspected">Dugaan asap</option><option value="fire">Indikasi api</option><option value="land_condition">Kondisi lahan</option><option value="other">Lainnya</option></select></div>
+    <div><label for="kgReportDesc">Deskripsi</label><textarea id="kgReportDesc" maxlength="2000" placeholder="Jelaskan kondisi yang diamati."></textarea></div>
+    <div class="row"><div><label for="kgGpsLat">Latitude GPS</label><input id="kgGpsLat" type="number" step="any" required></div><div><label for="kgGpsLon">Longitude GPS</label><input id="kgGpsLon" type="number" step="any" required></div></div>
+    <div id="kgGpsAccuracy" class="muted">GPS belum diambil.</div>
+    <button class="btn btn2" id="kgGetGps" type="button">Ambil GPS perangkat</button>
+    <div><label for="kgReportPhoto">Foto bukti (JPEG/PNG/WebP, maks. 10 MB)</label><input id="kgReportPhoto" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></div>
+    <button class="btn" type="submit">Kirim laporan ke server</button>
+    <div id="kgReportSubmitStatus" class="muted" aria-live="polite"></div>
+   </form>
+  </div>
+ </div>
+ <div class="card" style="margin-top:14px">
+  <b>6. Antrean laporan tersinkron</b>
+  <div class="muted">Data diambil dari Supabase sesuai kebijakan RLS dan role pengguna.</div>
+  <button class="btn btn2" id="kgRefreshReports" type="button" style="margin:10px 0">Muat ulang laporan</button>
+  <div id="kgServerReports" class="scrollTable"><div class="empty">Masuk untuk melihat laporan server.</div></div>
+ </div>
+</section>
 </main><footer>Karhutla Guardian · Portal mobile · Build 0.14.0 · Landscape Intelligence Experience · Laporan demo hanya tersimpan di browser, belum tersinkron.</footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
 </script><script>
-const pages=["overview","mapview","hotspots","risk","verify","reports","data","sources","quality"];function showPage(id){pages.forEach(p=>document.getElementById(p).classList.toggle("hidden",p!==id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));if(id==="mapview")setTimeout(()=>window.mapLarge?.invalidateSize(),120)}document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+const pages=["overview","mapview","hotspots","risk","verify","reports","qrportal","data","sources","quality"];function showPage(id){pages.forEach(p=>document.getElementById(p).classList.toggle("hidden",p!==id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));if(id==="mapview")setTimeout(()=>window.mapLarge?.invalidateSize(),120)}document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
 const center=[-0.85,100.35];function makeMap(id){if(!window.L)return null;const el=document.getElementById(id);if(!el)return null;const m=L.map(el).setView(center,11);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap"}).addTo(m);L.marker(center).addTo(m).bindPopup("Titik orientasi umum Padang — bukan lokasi kejadian/pilot terverifikasi");return m}window.mapOverview=makeMap("map");window.mapLarge=makeMap("mapLarge");
 /* Local-only GeoJSON GIS workspace */
 (()=>{const file=document.getElementById("kgGeoFile");if(!file||!window.mapLarge)return;const map=window.mapLarge;let imported=null;const status=document.getElementById("kgGeoStatus"),summary=document.getElementById("kgLayerSummary");const escapeHTML=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));const base={osm:L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}),imagery:L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles © Esri"})};map.eachLayer(l=>{if(l instanceof L.TileLayer)map.removeLayer(l)});base.osm.addTo(map);document.getElementById("kgBasemap").addEventListener("change",e=>{Object.values(base).forEach(x=>map.removeLayer(x));base[e.target.value].addTo(map)});map.on("mousemove",e=>{document.getElementById("kgMapCoords").textContent="LAT "+e.latlng.lat.toFixed(6)+" · LON "+e.latlng.lng.toFixed(6)});const legend=L.control({position:"bottomleft"});legend.onAdd=()=>{const d=L.DomUtil.create("div","kg-map-legend");d.innerHTML="<b>MAP WORKSPACE</b><span>● Imported GeoJSON</span><span>◎ Orientation marker only</span>";return d};legend.addTo(map);document.getElementById("kgLocate").addEventListener("click",()=>{if(!navigator.geolocation){status.textContent="Geolocation tidak didukung perangkat.";return}status.textContent="Meminta izin lokasi…";navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];L.circleMarker(ll,{radius:8,color:"#b8ffd0",fillColor:"#35bd70",fillOpacity:.9}).addTo(map).bindPopup("Lokasi perangkat saat ini · akurasi ±"+Math.round(p.coords.accuracy)+" m");map.setView(ll,15);status.textContent="Lokasi diperoleh. Akurasi ±"+Math.round(p.coords.accuracy)+" m; marker hanya ada pada sesi ini."},e=>status.textContent="Lokasi tidak tersedia: "+e.message,{enableHighAccuracy:true,timeout:15000,maximumAge:30000})});document.getElementById("kgClearGeo").addEventListener("click",()=>{if(imported)map.removeLayer(imported);imported=null;file.value="";summary.textContent="Belum ada layer impor";status.textContent="Layer lokal dibersihkan."});file.addEventListener("change",async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(f.size>15*1024*1024){status.textContent="File melebihi batas 15 MB.";file.value="";return}try{const raw=JSON.parse(await f.text());if(!raw||!["FeatureCollection","Feature","Point","MultiPoint","LineString","MultiLineString","Polygon","MultiPolygon","GeometryCollection"].includes(raw.type))throw new Error("Struktur GeoJSON tidak dikenali");const layer=L.geoJSON(raw,{style:()=>({color:"#8cf0ad",weight:2,fillColor:"#39b76e",fillOpacity:.16}),pointToLayer:(feature,latlng)=>L.circleMarker(latlng,{radius:6,color:"#e8fff0",weight:2,fillColor:"#38c979",fillOpacity:.95}),onEachFeature:(feature,lyr)=>{const props=feature.properties||{};const rows=Object.entries(props).slice(0,12).map(([k,v])=>"<div><b>"+escapeHTML(k)+":</b> "+escapeHTML(typeof v==="object"?JSON.stringify(v):v)+"</div>").join("");if(rows)lyr.bindPopup("<div style='max-height:220px;overflow:auto'>"+rows+"</div>")}});if(!layer.getLayers().length)throw new Error("Tidak ditemukan fitur geometri");if(imported)map.removeLayer(imported);imported=layer.addTo(map);const bounds=layer.getBounds();if(bounds.isValid())map.fitBounds(bounds.pad(.12),{maxZoom:16});const count=layer.getLayers().length;summary.textContent=count+" fitur · "+f.name;status.textContent="Berhasil memuat "+count+" fitur GeoJSON secara lokal. Periksa CRS: GeoJSON harus menggunakan koordinat WGS84 (longitude, latitude).";}catch(err){status.textContent="Gagal membaca GeoJSON: "+err.message;file.value=""}})})();
@@ -168,4 +241,101 @@ document.getElementById("exportBtn").onclick=()=>{const u=URL.createObjectURL(ne
  run.addEventListener("click",check);
  check();
 })();
-</script></body></html>
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+/* QR field workflow. Supabase anon key only; all authorization is enforced by database RLS. */
+(()=>{
+ const $=id=>document.getElementById(id);
+ const CONFIG_KEY="kg_supabase_public_config_v1";
+ let sb=null,user=null,userRole=null,resolved=null,lastQrToken=null;
+ const say=(id,msg)=>{const el=$(id);if(el)el.textContent=msg};
+ const validUrl=v=>{try{const u=new URL(v);return u.protocol==="https:"&&u.hostname.endsWith(".supabase.co")}catch(_){return false}};
+ function setConfigStatus(s){say("kgConfigStatus",s)}
+ function readConfig(){try{return JSON.parse(localStorage.getItem(CONFIG_KEY)||"null")}catch(_){return null}}
+ function applyConfig(cfg){
+  if(!cfg||!validUrl(cfg.url)||!cfg.key){sb=null;setConfigStatus("Konfigurasi belum valid.");return}
+  if(!window.supabase?.createClient){setConfigStatus("Library Supabase gagal dimuat. Periksa koneksi internet.");return}
+  sb=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  setConfigStatus("Konfigurasi tersimpan. Menguji sesi autentikasi…");
+  sb.auth.getSession().then(({data,error})=>{if(error)throw error;user=data.session?.user||null;return refreshIdentity()}).catch(e=>setConfigStatus("Gagal membaca sesi: "+e.message));
+  sb.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;setTimeout(()=>refreshIdentity(),0)});
+ }
+ async function refreshIdentity(){
+  say("kgSessionState",user?"Aktif":"Belum aktif");say("kgUserIdentity",user?.email||"—");say("kgUserRole","Memeriksa…");
+  if(!sb||!user){userRole=null;say("kgUserRole","Belum masuk");say("kgStorageState","Belum diuji");return}
+  const {data,error}=await sb.from("kg_user_roles").select("*").eq("user_id",user.id).maybeSingle();
+  if(error){userRole=null;say("kgUserRole","Gagal memeriksa role");say("kgAuthStatus","Login aktif, tetapi pembacaan role gagal: "+error.message);return}
+  userRole=data?.role_name||data?.role||"authenticated";
+  say("kgUserRole",userRole);
+  const {data:bucketData,error:bucketError}=await sb.storage.from("karhutla-field-reports").list(user.id,{limit:1});
+  say("kgStorageState",bucketError?"Belum dapat diakses":"Bucket dapat diakses");
+  say("kgAuthStatus","Login aktif: "+user.email);
+ }
+ async function requireUser(){if(!sb)throw Error("Konfigurasi Supabase belum diisi.");if(!user)throw Error("Silakan masuk terlebih dahulu.");return user}
+ $("kgConfigForm").addEventListener("submit",e=>{
+  e.preventDefault();const url=$("kgSupabaseUrl").value.trim().replace(/\/$/,"");const key=$("kgAnonKey").value.trim();
+  if(!validUrl(url)){setConfigStatus("URL harus berupa https://<project>.supabase.co");return}
+  if(!key){setConfigStatus("Anon/publishable key wajib diisi.");return}
+  localStorage.setItem(CONFIG_KEY,JSON.stringify({url,key}));applyConfig({url,key});
+ });
+ $("kgClearConfig").onclick=async()=>{if(sb&&user)await sb.auth.signOut();localStorage.removeItem(CONFIG_KEY);sb=null;user=null;setConfigStatus("Konfigurasi lokal dihapus.");refreshIdentity()};
+ $("kgAuthForm").addEventListener("submit",async e=>{e.preventDefault();try{if(!sb)throw Error("Isi konfigurasi Supabase terlebih dahulu.");say("kgAuthStatus","Memproses login…");const {data,error}=await sb.auth.signInWithPassword({email:$("kgEmail").value.trim(),password:$("kgPassword").value});if(error)throw error;user=data.user;await refreshIdentity()}catch(err){say("kgAuthStatus","Login gagal: "+err.message)}});
+ $("kgSignUp").onclick=async()=>{try{if(!sb)throw Error("Isi konfigurasi Supabase terlebih dahulu.");const {data,error}=await sb.auth.signUp({email:$("kgEmail").value.trim(),password:$("kgPassword").value});if(error)throw error;say("kgAuthStatus",data.session?"Akun dibuat dan sesi aktif.":"Akun dibuat. Periksa email untuk konfirmasi sebelum login.")}catch(err){say("kgAuthStatus","Registrasi gagal: "+err.message)}};
+ $("kgSignOut").onclick=async()=>{try{if(!sb)throw Error("Belum terhubung.");const {error}=await sb.auth.signOut();if(error)throw error;user=null;await refreshIdentity();say("kgAuthStatus","Anda telah keluar.")}catch(e){say("kgAuthStatus",e.message)}};
+ function randomToken(){const b=new Uint8Array(32);crypto.getRandomValues(b);return Array.from(b,x=>x.toString(16).padStart(2,"0")).join("")}
+ async function sha256(token){const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));return "\\x"+Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,"0")).join("")}
+ $("kgQrCreateForm").addEventListener("submit",async e=>{
+  e.preventDefault();try{
+   const u=await requireUser();if(userRole!=="admin")throw Error("Fitur ini khusus role admin.");
+   const lat=Number($("kgLocLat").value),lon=Number($("kgLocLon").value);if(!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lon)||lon < -180||lon>180)throw Error("Koordinat tidak valid.");
+   const token=randomToken(),hash=await sha256(token);
+   const row={location_code:$("kgLocCode").value.trim(),location_name:$("kgLocName").value.trim(),description:$("kgLocDesc").value.trim()||null,latitude:lat,longitude:lon,rw:$("kgLocRw").value.trim()||null,rt:$("kgLocRt").value.trim()||null,qr_token_hash:hash,created_by:u.id};
+   const {data,error}=await sb.from("qr_locations").insert(row).select("id,location_code,location_name").single();if(error)throw error;
+   const base=location.origin+location.pathname;const qrUrl=base+"?qr="+encodeURIComponent(token);
+   $("kgQrCanvas").innerHTML="";new QRCode($("kgQrCanvas"),{text:qrUrl,width:220,height:220,correctLevel:QRCode.CorrectLevel.M});
+   $("kgQrLabel").textContent=data.location_code+" · "+data.location_name; $("kgQrOutput").classList.remove("hidden");lastQrToken=token;
+   say("kgQrCreateStatus","QR berhasil dibuat. Simpan PNG sekarang; token mentah tidak akan ditampilkan kembali setelah halaman ditutup.");
+  }catch(err){say("kgQrCreateStatus","Gagal membuat QR: "+err.message)}
+ });
+ $("kgQrDownload").onclick=()=>{const canvas=$("kgQrCanvas").querySelector("canvas");if(!canvas){say("kgQrCreateStatus","QR canvas belum tersedia.");return}const a=document.createElement("a");a.download="karhutla-qr-location.png";a.href=canvas.toDataURL("image/png");a.click()};
+ async function resolveQr(){
+  try{await requireUser();const token=$("kgQrToken").value.trim();if(!token)throw Error("Masukkan token QR atau buka tautan QR.");
+   const {data,error}=await sb.rpc("resolve_qr_location",{p_token:token});if(error)throw error;if(!data?.length)throw Error("QR tidak dikenal atau sudah dinonaktifkan.");
+   resolved=data[0];say("kgResolvedLocation",resolved.location_code+" · "+resolved.location_name+" · "+resolved.latitude+", "+resolved.longitude);return resolved;
+  }catch(e){resolved=null;say("kgResolvedLocation","Validasi QR gagal: "+e.message);throw e}
+ }
+ $("kgResolveQr").onclick=()=>resolveQr().catch(()=>{});
+ const queryToken=new URLSearchParams(location.search).get("qr");if(queryToken){$("kgQrToken").value=queryToken;showPage("qrportal")}
+ $("kgGetGps").onclick=()=>{if(!navigator.geolocation){say("kgGpsAccuracy","Geolocation tidak didukung.");return}say("kgGpsAccuracy","Meminta izin lokasi…");navigator.geolocation.getCurrentPosition(p=>{$("kgGpsLat").value=p.coords.latitude.toFixed(7);$("kgGpsLon").value=p.coords.longitude.toFixed(7);$("kgGpsAccuracy").textContent="Akurasi GPS ±"+Math.round(p.coords.accuracy)+" meter";},e=>say("kgGpsAccuracy","GPS gagal: "+e.message),{enableHighAccuracy:true,timeout:20000,maximumAge:0})};
+ $("kgFieldReportForm").addEventListener("submit",async e=>{
+  e.preventDefault();try{
+   const u=await requireUser();if(!resolved)await resolveQr();
+   const lat=Number($("kgGpsLat").value),lon=Number($("kgGpsLon").value);if(!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lon)||lon < -180||lon>180)throw Error("Koordinat GPS tidak valid.");
+   const file=$("kgReportPhoto").files[0];if(file&&(file.size>10*1024*1024||!["image/jpeg","image/png","image/webp"].includes(file.type)))throw Error("Foto harus JPEG/PNG/WebP dan maksimal 10 MB.");
+   say("kgReportSubmitStatus","Mengirim laporan…");
+   const {data:report,error:insertError}=await sb.from("qr_field_reports").insert({location_id:resolved.id,reporter_id:u.id,report_category:$("kgReportCategory").value,description:$("kgReportDesc").value.trim()||null,gps_latitude:lat,gps_longitude:lon,gps_accuracy_m:Number(($("kgGpsAccuracy").textContent.match(/\d+/)||[])[0])||null}).select("id").single();
+   if(insertError)throw insertError;
+   if(file){
+    const path=u.id+"/"+report.id+"/"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+    const {error:uploadError}=await sb.storage.from("karhutla-field-reports").upload(path,file,{upsert:false,contentType:file.type});
+    if(uploadError){say("kgReportSubmitStatus","Laporan tersimpan, tetapi unggah foto gagal: "+uploadError.message+". ID laporan "+report.id);await refreshReports();return}
+    const {error:updateError}=await sb.from("qr_field_reports").update({photo_path:path}).eq("id",report.id);
+    if(updateError){say("kgReportSubmitStatus","Laporan dan foto tersimpan, tetapi metadata foto gagal diperbarui. ID "+report.id);await refreshReports();return}
+   }
+   say("kgReportSubmitStatus","Berhasil tersimpan di Supabase. ID laporan: "+report.id);$("kgFieldReportForm").reset();resolved=null;say("kgResolvedLocation","Lokasi belum divalidasi.");await refreshReports();
+  }catch(err){say("kgReportSubmitStatus","Pengiriman gagal: "+err.message)}
+ });
+ async function refreshReports(){
+  try{await requireUser();const {data,error}=await sb.from("qr_field_reports").select("id,location_id,report_category,description,reported_at,verification_status,distance_from_site_m,photo_path").order("reported_at",{ascending:false}).limit(100);if(error)throw error;
+   const ids=[...new Set(data.map(x=>x.location_id))];let locs={};if(ids.length){const {data:l,error:le}=await sb.from("qr_locations").select("id,location_code,location_name").in("id",ids);if(le)throw le;locs=Object.fromEntries(l.map(x=>[x.id,x]))}
+   const rows=data.map(x=>"<tr><td>"+new Date(x.reported_at).toLocaleString("id-ID")+"</td><td>"+(locs[x.location_id]?.location_code||"—")+"</td><td>"+x.report_category+"</td><td>"+x.verification_status+"</td><td>"+(x.distance_from_site_m==null?"—":Math.round(x.distance_from_site_m)+" m")+"</td><td>"+(x.photo_path?"Ada":"—")+"</td></tr>").join("");
+   $("kgServerReports").innerHTML=data.length?'<table><thead><tr><th>Waktu</th><th>Lokasi</th><th>Kategori</th><th>Status</th><th>Jarak</th><th>Foto</th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="empty">Belum ada laporan yang dapat diakses.</div>';
+  }catch(e){$("kgServerReports").textContent="Gagal memuat laporan: "+e.message}
+ }
+ $("kgRefreshReports").onclick=refreshReports;
+ const cfg=readConfig();if(cfg){$("kgSupabaseUrl").value=cfg.url||"";$("kgAnonKey").value=cfg.key||"";applyConfig(cfg)}
+})();
+</script>
+</body></html>
