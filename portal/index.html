@@ -193,8 +193,21 @@ footer{color:#819d8c}
    </form>
   </div>
  </div>
+ <div class="card" id="kgRiverWatchCard" style="margin-top:14px">
+  <b>6. River Watch Intelligence — pemantauan tinggi muka air</b>
+  <p class="muted">Validasi QR lokasi pada formulir laporan di atas terlebih dahulu. Pengukuran terhubung ke titik QR tersebut.</p>
+  <form id="kgRiverForm">
+   <div><label for="kgRiverLevel">Tinggi muka air (cm)</label><input id="kgRiverLevel" type="number" min="0" max="50000" step="0.1" required placeholder="Masukkan angka pada mistar"></div>
+   <div class="row"><button class="btn btn2" id="kgRiverGps" type="button">Ambil GPS perangkat</button><span id="kgRiverGpsStatus" class="muted">GPS belum diambil</span></div>
+   <div><label for="kgRiverPhoto">Foto papan mistar (maks. 10 MB)</label><input id="kgRiverPhoto" type="file" accept="image/jpeg,image/png,image/webp"></div>
+   <div><label for="kgRiverNotes">Catatan kondisi sungai</label><textarea id="kgRiverNotes" rows="3" placeholder="Kondisi aliran, hujan, sampah tersangkut…"></textarea></div>
+   <button class="btn" type="submit">Simpan pengamatan sungai</button><div id="kgRiverStatus" class="muted" aria-live="polite"></div>
+  </form>
+  <div style="margin-top:14px"><b>Status ambang lokasi</b><div id="kgRiverThresholdStatus" class="muted">Ambang belum dikalibrasi.</div></div>
+  <div style="margin-top:14px"><b>Riwayat tinggi muka air</b><button class="btn btn2" id="kgRiverRefresh" type="button" style="margin:8px 0">Muat ulang riwayat</button><div id="kgRiverChart"></div><div id="kgRiverHistory" class="scrollTable"></div></div>
+ </div>
  <div class="card" style="margin-top:14px">
-  <b>6. Antrean laporan tersinkron</b>
+  <b>7. Antrean laporan tersinkron</b>
   <div class="muted">Data diambil dari Supabase sesuai kebijakan RLS dan role pengguna.</div>
   <button class="btn btn2" id="kgRefreshReports" type="button" style="margin:10px 0">Muat ulang laporan</button>
   <div id="kgServerReports" class="scrollTable"><div class="empty">Masuk untuk melihat laporan server.</div></div>
@@ -354,6 +367,44 @@ document.getElementById("exportBtn").onclick=()=>{const u=URL.createObjectURL(ne
  }
  $("kgServerReports").addEventListener("click",async e=>{const b=e.target.closest("button[data-review]");if(!b)return;try{if(!["admin","supervisor"].includes(userRole))throw Error("Peran tidak berwenang.");b.disabled=true;const {error}=await sb.from("qr_field_reports").update({verification_status:b.dataset.status}).eq("id",b.dataset.review);if(error)throw error;say("kgReportSubmitStatus","Status laporan diperbarui.");await refreshReports()}catch(err){b.disabled=false;say("kgReportSubmitStatus","Gagal memperbarui status: "+err.message)}});
  $("kgRefreshReports").onclick=refreshReports;
+
+ const riverGps={lat:null,lon:null,accuracy:null};
+ $("kgRiverGps").addEventListener("click",()=>{
+  if(!navigator.geolocation){$("kgRiverGpsStatus").textContent="GPS tidak didukung browser.";return}
+  $("kgRiverGpsStatus").textContent="Mengambil GPS…";
+  navigator.geolocation.getCurrentPosition(p=>{riverGps.lat=p.coords.latitude;riverGps.lon=p.coords.longitude;riverGps.accuracy=p.coords.accuracy;$("kgRiverGpsStatus").textContent="GPS ±"+Math.round(p.coords.accuracy)+" m · "+p.coords.latitude.toFixed(6)+", "+p.coords.longitude.toFixed(6)},e=>$("kgRiverGpsStatus").textContent="GPS gagal: "+e.message,{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+ });
+ function riverStatusLabel(v){return ({normal:"NORMAL",siaga:"SIAGA",bahaya:"BAHAYA",unconfigured:"AMBANG BELUM DIKALIBRASI"})[v]||v}
+ async function refreshRiverHistory(){
+  try{
+   await requireUser();if(!resolved)throw Error("Validasi QR lokasi pada formulir di atas terlebih dahulu.");
+   const {data,error}=await sb.from("river_water_levels").select("id,water_level_cm,status,observed_at,gps_accuracy_m,photo_path,notes").eq("location_id",resolved.id).order("observed_at",{ascending:false}).limit(50);
+   if(error)throw error;
+   const rows=data||[];
+   const historyRows=await Promise.all(rows.map(async x=>{let photo="—";if(x.photo_path){const z=await sb.storage.from("karhutla-field-reports").createSignedUrl(x.photo_path,300);if(z.data&&z.data.signedUrl)photo='<a href="'+z.data.signedUrl+'" target="_blank" rel="noopener">Lihat</a>';}return '<tr><td>'+new Date(x.observed_at).toLocaleString("id-ID")+'</td><td>'+Number(x.water_level_cm).toLocaleString("id-ID")+'</td><td>'+riverStatusLabel(x.status)+'</td><td>'+photo+'</td></tr>';}));
+   $("kgRiverHistory").innerHTML=rows.length?'<table><thead><tr><th>Waktu</th><th>Tinggi (cm)</th><th>Status</th><th>Foto</th></tr></thead><tbody>'+historyRows.join("")+'</tbody></table>':'<div class="empty">Belum ada pengukuran untuk titik ini.</div>';
+   const vals=rows.slice().reverse();
+   if(vals.length>1){const max=Math.max(...vals.map(x=>Number(x.water_level_cm)),1),w=600,h=180,p=24;const pts=vals.map((x,i)=>(p+i*(w-2*p)/(vals.length-1))+","+(h-p-(Number(x.water_level_cm)/max)*(h-2*p))).join(" ");$("kgRiverChart").innerHTML='<svg viewBox="0 0 '+w+' '+h+'" width="100%" role="img" aria-label="Grafik tinggi muka air"><line x1="'+p+'" y1="'+(h-p)+'" x2="'+(w-p)+'" y2="'+(h-p)+'" stroke="currentColor" opacity=".35"/><polyline points="'+pts+'" fill="none" stroke="#25b879" stroke-width="3"/>'+vals.map((x,i)=>'<circle cx="'+(p+i*(w-2*p)/(vals.length-1))+'" cy="'+(h-p-(Number(x.water_level_cm)/max)*(h-2*p))+'" r="4" fill="#25b879"/>').join("")+'</svg><div class="muted">Pengukuran tertua ke terbaru; skala relatif.</div>';}else $("kgRiverChart").innerHTML='<div class="empty">Grafik membutuhkan minimal dua pengukuran.</div>';
+   const {data:loc,error:le}=await sb.from("qr_locations").select("river_monitoring_enabled,river_warning_cm,river_danger_cm,river_datum_note").eq("id",resolved.id).single();if(le)throw le;
+   $("kgRiverThresholdStatus").textContent=loc.river_monitoring_enabled&&loc.river_warning_cm!=null&&loc.river_danger_cm!=null?"Ambang siaga "+loc.river_warning_cm+" cm · bahaya "+loc.river_danger_cm+" cm. Referensi: "+(loc.river_datum_note||"belum dicatat"):"Ambang belum dikalibrasi. Status pengamatan tetap belum dikonfigurasi sampai ambang ditetapkan petugas berwenang.";
+  }catch(e){$("kgRiverStatus").textContent=e.message}
+ }
+ $("kgRiverForm").addEventListener("submit",async e=>{
+  e.preventDefault();try{
+   const u=await requireUser();if(!resolved)throw Error("Validasi QR lokasi terlebih dahulu.");
+   if(riverGps.lat===null)throw Error("Ambil GPS perangkat terlebih dahulu.");
+   const f=$("kgRiverPhoto").files[0];if(f&&(f.size>10*1024*1024||!["image/jpeg","image/png","image/webp"].includes(f.type)))throw Error("Foto harus JPEG/PNG/WebP maksimal 10 MB.");
+   $("kgRiverStatus").textContent="Menyimpan pengamatan…";
+   const {data:rec,error}=await sb.from("river_water_levels").insert({location_id:resolved.id,observer_id:u.id,water_level_cm:Number($("kgRiverLevel").value),gps_latitude:riverGps.lat,gps_longitude:riverGps.lon,gps_accuracy_m:riverGps.accuracy,notes:$("kgRiverNotes").value.trim()||null}).select("id,status").single();
+   if(error)throw error;
+   if(f){const path=u.id+"/"+rec.id+"/"+f.name.replace(/[^a-zA-Z0-9._-]/g,"_");const up=await sb.storage.from("karhutla-field-reports").upload(path,f,{upsert:false,contentType:f.type});if(up.error)throw Error("Pengukuran tersimpan, unggah foto gagal: "+up.error.message);const upd=await sb.from("river_water_levels").update({photo_path:path}).eq("id",rec.id);if(upd.error)throw Error("Pengukuran dan foto tersimpan, metadata foto gagal: "+upd.error.message);}
+   $("kgRiverStatus").textContent="Pengamatan tersimpan. Status: "+riverStatusLabel(rec.status)+". ID: "+rec.id;
+   if((rec.status==="siaga"||rec.status==="bahaya")&&"Notification" in window){if(Notification.permission==="granted")new Notification("River Watch · "+riverStatusLabel(rec.status),{body:"Pengukuran pada "+(resolved.location_name||resolved.location_code)});else if(Notification.permission==="default")Notification.requestPermission();}
+   $("kgRiverForm").reset();riverGps.lat=null;riverGps.lon=null;riverGps.accuracy=null;$("kgRiverGpsStatus").textContent="GPS belum diambil";await refreshRiverHistory();
+  }catch(err){$("kgRiverStatus").textContent="Gagal menyimpan pengamatan: "+err.message;}
+ });
+ $("kgRiverRefresh").addEventListener("click",refreshRiverHistory);
+
  const cfg=readConfig();if(cfg){$("kgSupabaseUrl").value=cfg.url||"";$("kgAnonKey").value=cfg.key||"";applyConfig(cfg)}
 })();
 </script>
