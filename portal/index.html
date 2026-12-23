@@ -265,9 +265,9 @@ document.getElementById("exportBtn").onclick=()=>{const u=URL.createObjectURL(ne
  async function refreshIdentity(){
   say("kgSessionState",user?"Aktif":"Belum aktif");say("kgUserIdentity",user?.email||"—");say("kgUserRole","Memeriksa…");
   if(!sb||!user){userRole=null;say("kgUserRole","Belum masuk");say("kgStorageState","Belum diuji");return}
-  const {data,error}=await sb.from("kg_user_roles").select("*").eq("user_id",user.id).maybeSingle();
+  const {data,error}=await sb.from("kg_user_roles").select("role_name").eq("user_id",user.id);
   if(error){userRole=null;say("kgUserRole","Gagal memeriksa role");say("kgAuthStatus","Login aktif, tetapi pembacaan role gagal: "+error.message);return}
-  userRole=data?.role_name||data?.role||"authenticated";
+  const roles=(data||[]).map(x=>x.role_name);userRole=["admin","supervisor","field_officer"].find(x=>roles.includes(x))||"authenticated";
   say("kgUserRole",userRole);
   const {data:bucketData,error:bucketError}=await sb.storage.from("karhutla-field-reports").list(user.id,{limit:1});
   say("kgStorageState",bucketError?"Belum dapat diakses":"Bucket dapat diakses");
