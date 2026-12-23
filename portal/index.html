@@ -180,7 +180,7 @@ footer{color:#819d8c}
    <p class="muted">Pindai QR atau masukkan token dari QR. Laporan akan dikaitkan dengan titik yang terdaftar.</p>
    <form id="kgFieldReportForm">
     <div><label for="kgQrToken">Token QR / parameter QR</label><input id="kgQrToken" required placeholder="Token QR lokasi"></div>
-    <button class="btn btn2" id="kgResolveQr" type="button">Validasi QR lokasi</button>
+    <div class="row"><button class="btn btn2" id="kgResolveQr" type="button">Validasi QR lokasi</button><button class="btn btn2" id="kgStartScan" type="button">Buka kamera pemindai</button></div><video id="kgQrVideo" class="hidden" playsinline style="width:100%;max-width:340px;border-radius:12px;margin-top:10px"></video><button class="btn btn2 hidden" id="kgStopScan" type="button">Tutup kamera</button>
     <div id="kgResolvedLocation" class="muted" aria-live="polite">Lokasi belum divalidasi.</div>
     <div><label for="kgReportCategory">Kategori laporan</label><select id="kgReportCategory"><option value="normal">Kondisi normal</option><option value="smoke_suspected">Dugaan asap</option><option value="fire">Indikasi api</option><option value="land_condition">Kondisi lahan</option><option value="other">Lainnya</option></select></div>
     <div><label for="kgReportDesc">Deskripsi</label><textarea id="kgReportDesc" maxlength="2000" placeholder="Jelaskan kondisi yang diamati."></textarea></div>
@@ -249,7 +249,7 @@ document.getElementById("exportBtn").onclick=()=>{const u=URL.createObjectURL(ne
 (()=>{
  const $=id=>document.getElementById(id);
  const CONFIG_KEY="kg_supabase_public_config_v1";
- let sb=null,user=null,userRole=null,resolved=null,lastQrToken=null;
+ let sb=null,user=null,userRole=null,resolved=null,lastQrToken=null,qrStream=null,qrTimer=null;
  const say=(id,msg)=>{const el=$(id);if(el)el.textContent=msg};
  const validUrl=v=>{try{const u=new URL(v);return u.protocol==="https:"&&u.hostname.endsWith(".supabase.co")}catch(_){return false}};
  function setConfigStatus(s){say("kgConfigStatus",s)}
@@ -300,6 +300,19 @@ document.getElementById("exportBtn").onclick=()=>{const u=URL.createObjectURL(ne
   }catch(err){say("kgQrCreateStatus","Gagal membuat QR: "+err.message)}
  });
  $("kgQrDownload").onclick=()=>{const canvas=$("kgQrCanvas").querySelector("canvas");if(!canvas){say("kgQrCreateStatus","QR canvas belum tersedia.");return}const a=document.createElement("a");a.download="karhutla-qr-location.png";a.href=canvas.toDataURL("image/png");a.click()};
+ 
+ async function stopQrScan(){if(qrTimer)clearInterval(qrTimer);qrTimer=null;if(qrStream)qrStream.getTracks().forEach(t=>t.stop());qrStream=null;$("kgQrVideo").srcObject=null;$("kgQrVideo").classList.add("hidden");$("kgStopScan").classList.add("hidden")}
+ $("kgStopScan").onclick=stopQrScan;
+ $("kgStartScan").onclick=async()=>{
+  try{
+   if(!("BarcodeDetector" in window))throw Error("Pemindai QR kamera belum didukung browser ini. Gunakan kamera HP untuk membuka tautan QR atau masukkan token secara manual.");
+   const detector=new BarcodeDetector({formats:["qr_code"]});
+   qrStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+   const video=$("kgQrVideo");video.srcObject=qrStream;video.classList.remove("hidden");$("kgStopScan").classList.remove("hidden");await video.play();
+   say("kgResolvedLocation","Kamera aktif. Arahkan ke QR lokasi.");
+   qrTimer=setInterval(async()=>{try{if(video.readyState<2)return;const codes=await detector.detect(video);if(codes.length){const raw=codes[0].rawValue;let token=raw;try{const u=new URL(raw);token=new URLSearchParams(u.search).get("qr")||raw}catch(_){}$("kgQrToken").value=token;await stopQrScan();say("kgResolvedLocation","QR terbaca. Memvalidasi lokasi…");await resolveQr()}}catch(e){say("kgResolvedLocation","Pemindaian gagal: "+e.message)}},450);
+  }catch(e){await stopQrScan();say("kgResolvedLocation","Kamera tidak dapat dibuka: "+e.message)}
+ };
  async function resolveQr(){
   try{await requireUser();const token=$("kgQrToken").value.trim();if(!token)throw Error("Masukkan token QR atau buka tautan QR.");
    const {data,error}=await sb.rpc("resolve_qr_location",{p_token:token});if(error)throw error;if(!data?.length)throw Error("QR tidak dikenal atau sudah dinonaktifkan.");
