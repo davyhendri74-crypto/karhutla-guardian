@@ -325,7 +325,7 @@ document.getElementById("exportBtn").onclick=()=>{const u=URL.createObjectURL(ne
  $("kgFieldReportForm").addEventListener("submit",async e=>{
   e.preventDefault();try{
    const u=await requireUser();if(!resolved)await resolveQr();
-   const lat=Number($("kgGpsLat").value),lon=Number($("kgGpsLon").value);if(!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lon)||lon < -180||lon>180)throw Error("Koordinat GPS tidak valid.");
+   const parseCoord=v=>{const raw=String(v??"").trim().replace(/\\s/g,"");if(!raw)return NaN;const normalized=raw.includes(",")&&!raw.includes(".")?raw.replace(",","."):raw;return Number(normalized)};const lat=parseCoord($("kgGpsLat").value),lon=parseCoord($("kgGpsLon").value);if(!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lon)||lon < -180||lon>180)throw Error("Koordinat GPS tidak valid. Periksa angka latitude dan longitude.");
    const file=$("kgReportPhoto").files[0];if(file&&(file.size>10*1024*1024||!["image/jpeg","image/png","image/webp"].includes(file.type)))throw Error("Foto harus JPEG/PNG/WebP dan maksimal 10 MB.");
    say("kgReportSubmitStatus","Mengirim laporan…");
    const {data:report,error:insertError}=await sb.from("qr_field_reports").insert({location_id:resolved.id,reporter_id:u.id,report_category:$("kgReportCategory").value,description:$("kgReportDesc").value.trim()||null,gps_latitude:lat,gps_longitude:lon,gps_accuracy_m:Number(($("kgGpsAccuracy").textContent.match(/\d+/)||[])[0])||null}).select("id").single();
