@@ -343,10 +343,16 @@ document.getElementById("exportBtn").onclick=()=>{const u=URL.createObjectURL(ne
  async function refreshReports(){
   try{await requireUser();const {data,error}=await sb.from("qr_field_reports").select("id,location_id,report_category,description,reported_at,verification_status,distance_from_site_m,photo_path").order("reported_at",{ascending:false}).limit(100);if(error)throw error;
    const ids=[...new Set(data.map(x=>x.location_id))];let locs={};if(ids.length){const {data:l,error:le}=await sb.from("qr_locations").select("id,location_code,location_name").in("id",ids);if(le)throw le;locs=Object.fromEntries(l.map(x=>[x.id,x]))}
-   const rows=data.map(x=>"<tr><td>"+new Date(x.reported_at).toLocaleString("id-ID")+"</td><td>"+(locs[x.location_id]?.location_code||"—")+"</td><td>"+x.report_category+"</td><td>"+x.verification_status+"</td><td>"+(x.distance_from_site_m==null?"—":Math.round(x.distance_from_site_m)+" m")+"</td><td>"+(x.photo_path?"Ada":"—")+"</td></tr>").join("");
-   $("kgServerReports").innerHTML=data.length?'<table><thead><tr><th>Waktu</th><th>Lokasi</th><th>Kategori</th><th>Status</th><th>Jarak</th><th>Foto</th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="empty">Belum ada laporan yang dapat diakses.</div>';
+   const escHtml=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+   const rows=await Promise.all(data.map(async x=>{
+    let photo="—";if(x.photo_path){const {data:signed}=await sb.storage.from("karhutla-field-reports").createSignedUrl(x.photo_path,300);photo=signed?.signedUrl?'<a href="'+escHtml(signed.signedUrl)+'" target="_blank" rel="noopener">Lihat foto</a>':"Foto tersimpan";}
+    const review=["admin","supervisor"].includes(userRole)&&x.verification_status==="pending"?' <button class="btn btn2" data-review="'+x.id+'" data-status="verified" type="button">Verifikasi</button> <button class="btn btn2" data-review="'+x.id+'" data-status="rejected" type="button">Tolak</button>':"";
+    return "<tr><td>"+new Date(x.reported_at).toLocaleString("id-ID")+"</td><td>"+escHtml(locs[x.location_id]?.location_code||"—")+"</td><td>"+escHtml(x.report_category)+"</td><td>"+escHtml(x.verification_status)+review+"</td><td>"+(x.distance_from_site_m==null?"—":Math.round(x.distance_from_site_m)+" m")+"</td><td>"+photo+"</td></tr>";
+   }));
+   $("kgServerReports").innerHTML=data.length?'<table><thead><tr><th>Waktu</th><th>Lokasi</th><th>Kategori</th><th>Status / Tindakan</th><th>Jarak</th><th>Foto</th></tr></thead><tbody>'+rows.join("")+'</tbody></table>':'<div class="empty">Belum ada laporan yang dapat diakses.</div>';
   }catch(e){$("kgServerReports").textContent="Gagal memuat laporan: "+e.message}
  }
+ $("kgServerReports").addEventListener("click",async e=>{const b=e.target.closest("button[data-review]");if(!b)return;try{if(!["admin","supervisor"].includes(userRole))throw Error("Peran tidak berwenang.");b.disabled=true;const {error}=await sb.from("qr_field_reports").update({verification_status:b.dataset.status}).eq("id",b.dataset.review);if(error)throw error;say("kgReportSubmitStatus","Status laporan diperbarui.");await refreshReports()}catch(err){b.disabled=false;say("kgReportSubmitStatus","Gagal memperbarui status: "+err.message)}});
  $("kgRefreshReports").onclick=refreshReports;
  const cfg=readConfig();if(cfg){$("kgSupabaseUrl").value=cfg.url||"";$("kgAnonKey").value=cfg.key||"";applyConfig(cfg)}
 })();
