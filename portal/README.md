@@ -13,7 +13,11 @@ Premium responsive web experience for the Karhutla Guardian pilot concept in Bal
 - Static GitHub Pages website; no production API or Supabase connection.
 - No live hotspot feed, current weather feed, validated risk score, sensor telemetry, CCTV, or push alert.
 - Map opens with a generic Padang orientation marker, not a verified pilot boundary or incident location. Users may switch basemaps and temporarily inspect their own GeoJSON layers; imported layers are session-only, must use WGS84 coordinates, and are not authoritative until independently checked.
-- Field reports are stored in the current browser only and do not sync to a server.
+- The legacy demo report form remains local-only and is explicitly labelled as a demo.
+- The QR & Online Reports module supports Supabase Auth email/password, admin-only QR location creation, token-hash QR resolution, camera QR scanning where BarcodeDetector is available, GPS capture, private photo upload, and server-side report listing under RLS.
+- Configure the Supabase Project URL and anon/publishable key in the portal UI. Never use a service_role key in browser code.
+- QR location creation requires an existing `admin` role row in `kg_user_roles`. Role assignment must be performed by a trusted administrator through a secure server-side process.
+- End-to-end live testing still requires a confirmed user account, configured admin/field-officer roles, a real QR location, GPS permission, and photo upload.
 - Verification form is intentionally disabled until authenticated field-officer roles and backend audit controls are deployed.
 - Fire-risk panel is a data/model readiness view; it does not fabricate risk scores.
 - External Leaflet and map tiles require connectivity. Service worker caches only the app shell; it does not make third-party tiles or external feeds available offline.
