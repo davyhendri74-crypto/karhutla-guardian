@@ -1,4 +1,4 @@
-project_id = "qqwarqxydbwplsryyspo"
+project_id = "qgwarqxydbwplsrvyspo"
 
 [functions.ingest-firms]
 verify_jwt = true
