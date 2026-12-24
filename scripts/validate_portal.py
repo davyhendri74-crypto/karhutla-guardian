@@ -53,7 +53,7 @@ SW = ROOT / "portal" / "sw.js"
 if not SW.exists():
     fail("portal service worker is missing")
 sw = SW.read_text(encoding="utf-8")
-if 'const CACHE = "kg-portal-shell-v5"' not in sw:
+if 'const CACHE = "kg-portal-shell-v6"' not in sw:
     fail("service worker cache version is stale")
 if 'request.mode === "navigate"' not in sw or 'fetch(request)' not in sw:
     fail("service worker must prefer network for page navigation")
