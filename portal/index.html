@@ -193,6 +193,11 @@ footer{color:#819d8c}
    </form>
   </div>
  </div>
+ <div class="card" id="kgRiverPublicCard" style="margin-top:14px">
+  <div class="head"><div><b>River Watch Publik — Sungai Bangek</b><div class="muted">Pengukuran muka air terbaru dari stasiun yang diaktifkan. Diperbarui otomatis setiap 5 menit.</div></div><button class="btn btn2" id="kgRiverPublicRefresh" type="button">Perbarui</button></div>
+  <div id="kgRiverPublicStatus" class="empty" aria-live="polite">Memeriksa data pengukuran…</div>
+  <div class="muted" style="font-size:11px">Tinggi muka air (cm), bukan debit sungai (m³/s). Status aktual memerlukan ambang yang dikalibrasi dan pengukuran yang valid.</div>
+ </div>
  <div class="card" id="kgRiverWatchCard" style="margin-top:14px">
   <b>6. River Watch Intelligence — pemantauan tinggi muka air</b>
   <p class="muted">Validasi QR lokasi pada formulir laporan di atas terlebih dahulu. Pengukuran terhubung ke titik QR tersebut.</p>
@@ -266,7 +271,7 @@ document.getElementById("exportBtn").onclick=()=>{const u=URL.createObjectURL(ne
  const say=(id,msg)=>{const el=$(id);if(el)el.textContent=msg};
  const validUrl=v=>{try{const u=new URL(v);return u.protocol==="https:"&&u.hostname.endsWith(".supabase.co")}catch(_){return false}};
  function setConfigStatus(s){say("kgConfigStatus",s)}
- function readConfig(){try{return JSON.parse(localStorage.getItem(CONFIG_KEY)||"null")}catch(_){return null}}
+ function readConfig(){try{return JSON.parse(localStorage.getItem(CONFIG_KEY)||"null")||{url:"https://qgwarqxydbwplsrvyspo.supabase.co",key:"sb_publishable_tCiovc_FV3JOQaXJ468F1w_wEFXYC3x"}}catch(_){return {url:"https://qgwarqxydbwplsrvyspo.supabase.co",key:"sb_publishable_tCiovc_FV3JOQaXJ468F1w_wEFXYC3x"}}}
  function applyConfig(cfg){
   if(!cfg||!validUrl(cfg.url)||!cfg.key){sb=null;setConfigStatus("Konfigurasi belum valid.");return}
   if(!window.supabase?.createClient){setConfigStatus("Library Supabase gagal dimuat. Periksa koneksi internet.");return}
@@ -405,7 +410,24 @@ document.getElementById("exportBtn").onclick=()=>{const u=URL.createObjectURL(ne
  });
  $("kgRiverRefresh").addEventListener("click",refreshRiverHistory);
 
- const cfg=readConfig();if(cfg){$("kgSupabaseUrl").value=cfg.url||"";$("kgAnonKey").value=cfg.key||"";applyConfig(cfg)}
+
+ async function refreshPublicRiver(){
+  const target=$("kgRiverPublicStatus");if(!target)return;
+  if(!sb){target.textContent="Koneksi Supabase belum tersedia.";return}
+  target.textContent="Mengambil data pengukuran publik…";
+  const {data,error}=await sb.from("river_watch_public_status").select("location_code,location_name,water_level_cm,observed_status,observed_at,freshness_status,age_minutes,river_warning_cm,river_danger_cm").order("location_name");
+  if(error){target.textContent="Data publik belum dapat dibaca: "+error.message;return}
+  if(!data||!data.length){target.innerHTML='<div class="empty">Belum ada stasiun River Watch yang diaktifkan atau belum ada pengukuran valid. Tidak ada angka aktual untuk ditampilkan.</div>';return}
+  const esc=v=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  target.innerHTML='<div class="scrollTable"><table><thead><tr><th>Stasiun</th><th>Muka air</th><th>Status data</th><th>Waktu pengukuran</th></tr></thead><tbody>'+data.map(x=>{
+   const fresh=x.freshness_status==="current"?"TERKINI":x.freshness_status==="delayed"?"TERLAMBAT":"TIDAK TERSEDIA";
+   const level=x.water_level_cm===null?"—":Number(x.water_level_cm).toLocaleString("id-ID")+" cm";
+   const stamp=x.observed_at?new Date(x.observed_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"}):"Belum ada pengukuran";
+   return '<tr><td>'+esc(x.location_name||x.location_code)+'</td><td><b>'+level+'</b></td><td>'+fresh+'</td><td>'+esc(stamp)+'</td></tr>';
+  }).join("")+'</tbody></table></div>';
+ }
+ $("kgRiverPublicRefresh")?.addEventListener("click",refreshPublicRiver);
+\n const cfg=readConfig();if(cfg){$("kgSupabaseUrl").value=cfg.url||"";$("kgAnonKey").value=cfg.key||"";applyConfig(cfg)}\n if(sb){refreshPublicRiver();setInterval(refreshPublicRiver,300000)}
 })();
 </script>
 </body></html>
