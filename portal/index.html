@@ -427,7 +427,9 @@ document.getElementById("exportBtn").onclick=()=>{const u=URL.createObjectURL(ne
   }).join("")+'</tbody></table></div>';
  }
  $("kgRiverPublicRefresh")?.addEventListener("click",refreshPublicRiver);
-\n const cfg=readConfig();if(cfg){$("kgSupabaseUrl").value=cfg.url||"";$("kgAnonKey").value=cfg.key||"";applyConfig(cfg)}\n if(sb){refreshPublicRiver();setInterval(refreshPublicRiver,300000)}
+
+ const cfg=readConfig();if(cfg){$("kgSupabaseUrl").value=cfg.url||"";$("kgAnonKey").value=cfg.key||"";applyConfig(cfg)}
+ if(sb){refreshPublicRiver();setInterval(refreshPublicRiver,300000)}
 })();
 </script>
 </body></html>
