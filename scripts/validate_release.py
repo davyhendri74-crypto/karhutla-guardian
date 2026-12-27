@@ -72,7 +72,7 @@ if not config.exists():
     errors.append("Missing supabase/config.toml.")
 else:
     config_text = config.read_text(encoding="utf-8")
-    if 'project_id = "qqwarqxydbwplsryyspo"' not in config_text:
+    if 'project_id = "qgwarqxydbwplsrvyspo"' not in config_text:
         errors.append("Supabase project_id does not match the dedicated Karhutla Guardian project.")
     if "[functions.ingest-firms]" not in config_text or "verify_jwt = true" not in config_text:
         errors.append("ingest-firms must have verify_jwt = true.")
