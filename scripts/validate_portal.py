@@ -114,12 +114,17 @@ if args.extract_dir:
     out = Path(args.extract_dir)
     out.mkdir(parents=True, exist_ok=True)
     count = 0
-    for script in parser.scripts:
+    script_sources = [(f"portal-inline-{i}", script) for i, script in enumerate(parser.scripts, 1)]
+    network_parser = PortalParser()
+    network_parser.feed(network_html)
+    network_parser.close()
+    script_sources.extend((f"river-watch-inline-{i}", script) for i, script in enumerate(network_parser.scripts, 1))
+    for prefix, script in script_sources:
         if not script["src"] and script["content"].strip():
             count += 1
-            (out / f"portal-inline-{count}.js").write_text(script["content"], encoding="utf-8")
+            (out / f"{prefix}.js").write_text(script["content"], encoding="utf-8")
     if count == 0:
         fail("no inline application scripts found")
-    print(f"Extracted {count} inline JavaScript files for syntax checking")
+    print(f"Extracted {count} inline JavaScript files from portal and River Watch for syntax checking")
 
 print(f"PORTAL CHECK: PASS — {len(parser.scripts)} script tags, {len(parser.sections)} sections, {len(parser.nav_targets)} navigation targets")
