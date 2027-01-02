@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09291f">
+<title>River Watch Network | Karhutla Guardian</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{color-scheme:dark;--bg:#071711;--card:#10271d;--line:#29483a;--text:#eaf5ed;--muted:#a8bdb0;--mint:#9cf2bd}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 0,#1c5138,transparent 40%),var(--bg);color:var(--text);font:14px/1.5 system-ui,sans-serif}
+header,main,footer{max-width:1120px;margin:auto;padding-left:16px;padding-right:16px}header{padding-top:24px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+h1{font-size:clamp(24px,4vw,36px);margin:4px 0}h2{font-size:18px;margin:0 0 10px}.eyebrow{font-size:10px;letter-spacing:.17em;color:var(--mint);font-weight:800}
+p,.muted{color:var(--muted)}main{padding-top:18px;padding-bottom:36px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.card{background:linear-gradient(145deg,#143326,#0d2118);border:1px solid var(--line);border-radius:16px;padding:15px}
+.metric{font-size:22px;font-weight:850;color:var(--mint)}.tag{display:inline-block;border-radius:99px;padding:3px 8px;font-size:11px;font-weight:800;background:#3b2c19;color:#ffdda6}.tag.active{background:#173d2a;color:#bff7d0}
+#map{height:380px;border:1px solid var(--line);border-radius:14px;margin-top:12px}.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 7px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:11px}button{border:1px solid #3c674d;border-radius:9px;padding:9px 12px;background:#143a27;color:#d9f8e2;font-weight:700;cursor:pointer}
+.note{border-left:3px solid #d4a65b;padding:9px 12px;background:#2b2419;color:#f5dfb9;border-radius:8px;font-size:12px}
+a{color:#a9efbf}@media(max-width:760px){.grid{grid-template-columns:1fr}#map{height:320px}.tableWrap{overflow:auto}}
+</style>
+</head>
+<body>
+<header><div class="eyebrow">KARHUTLA GUARDIAN · RIVER WATCH INTELLIGENCE</div><h1>River Watch Network</h1><p>Jaringan pemantauan Sungai Bangek dan kawasan hulu. Data ditampilkan dari registry Supabase; koordinat perkiraan diberi penanda dan bukan hasil survei.</p></header>
+<main>
+<div class="grid">
+ <div class="card"><div class="muted">Stasiun terdaftar</div><div class="metric" id="stationCount">—</div></div>
+ <div class="card"><div class="muted">Monitoring aktif</div><div class="metric" id="activeCount">—</div></div>
+ <div class="card"><div class="muted">Koordinat terverifikasi lapangan</div><div class="metric" id="verifiedCount">—</div></div>
+</div>
+<div class="card" style="margin-top:14px"><div class="row"><div><h2>Peta kandidat stasiun</h2><div class="muted">Peta hanya menampilkan kandidat dengan koordinat yang tersedia.</div></div><button id="refresh" type="button">Perbarui data</button></div><div id="map"></div><p class="muted" id="mapNote">Menunggu data registry…</p></div>
+<div class="card" style="margin-top:14px"><h2>Registry stasiun</h2><div class="tableWrap"><table><thead><tr><th>Kode</th><th>Lokasi</th><th>Tahap</th><th>Koordinat</th><th>Verifikasi</th><th>Monitoring</th></tr></thead><tbody id="stations"><tr><td colspan="6">Memuat…</td></tr></tbody></table></div></div>
+<div class="card" style="margin-top:14px"><h2>Pengukuran muka air publik</h2><div class="muted">Hanya menampilkan pengukuran aktual yang tersimpan. Tidak ada data simulasi.</div><div class="tableWrap"><table><thead><tr><th>Stasiun</th><th>Muka air</th><th>Kesegaran</th><th>Waktu</th></tr></thead><tbody id="levels"><tr><td colspan="4">Memuat…</td></tr></tbody></table></div></div>
+<div class="note" style="margin-top:14px">RW-SB-001 sudah diaktifkan pada konfigurasi monitoring, tetapi belum ada observasi aktual. Ambang siaga/bahaya belum dikalibrasi. RW-SB-002 menunggu GPS lapangan; RW-SB-003 masih memakai koordinat perkiraan.</div>
+</main>
+<footer><p>Karhutla Guardian · Balai Gadang — Sungai Bangek · Data diperbarui saat halaman dibuka atau tombol Perbarui digunakan.</p><p><a href="./index.html">Kembali ke portal utama</a></p></footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(()=>{
+ const SUPABASE_URL="https://qgwarqxydbwplsrvyspo.supabase.co";
+ const SUPABASE_KEY="sb_publishable_tCiovc_FV3JOQaXJ468F1w_wEFXYC3x";
+ const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ const map=L.map("map").setView([-0.8053,100.3706],13);
+ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
+ const pins=L.layerGroup().addTo(map);
+ const esc=v=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const stageLabel=v=>({candidate:"Kandidat",manual_pilot:"Pilot manual",sensor_pilot:"Pilot sensor",operational:"Operasional",paused:"Dijeda"})[v]||v;
+ async function load(){
+  const stationBody=document.getElementById("stations"),levelBody=document.getElementById("levels");
+  stationBody.innerHTML='<tr><td colspan="6">Memuat registry…</td></tr>';
+  const {data:stations,error}=await client.from("river_watch_network_registry_public").select("station_code,station_name,latitude,longitude,coordinate_precision,field_verified,station_stage,river_monitoring_enabled,public_stage").order("station_code");
+  if(error){stationBody.innerHTML='<tr><td colspan="6">Gagal membaca registry: '+esc(error.message)+'</td></tr>';return;}
+  const rows=stations||[];
+  document.getElementById("stationCount").textContent=rows.length;
+  document.getElementById("activeCount").textContent=rows.filter(x=>x.river_monitoring_enabled).length;
+  document.getElementById("verifiedCount").textContent=rows.filter(x=>x.field_verified&&x.coordinate_precision==="verified").length;
+  stationBody.innerHTML=rows.length?rows.map(x=>'<tr><td><b>'+esc(x.station_code)+'</b></td><td>'+esc(x.station_name)+'</td><td>'+esc(stageLabel(x.public_stage))+'</td><td>'+(x.latitude==null?"Belum ada GPS":Number(x.latitude).toFixed(6)+", "+Number(x.longitude).toFixed(6)+'<br><small>'+esc(x.coordinate_precision)+'</small>')+'</td><td>'+(x.field_verified?'<span class="tag active">Terverifikasi</span>':'<span class="tag">Belum diverifikasi</span>')+'</td><td>'+(x.river_monitoring_enabled?'<span class="tag active">Aktif</span>':'<span class="tag">Nonaktif</span>')+'</td></tr>').join(""):'<tr><td colspan="6">Registry kosong.</td></tr>';
+  pins.clearLayers();const bounds=[];
+  rows.filter(x=>Number.isFinite(Number(x.latitude))&&Number.isFinite(Number(x.longitude))).forEach(x=>{
+   const lat=Number(x.latitude),lon=Number(x.longitude);const title=esc(x.station_code+" · "+x.station_name);
+   const marker=L.circleMarker([lat,lon],{radius:x.river_monitoring_enabled?9:7,color:x.field_verified?"#9cf2bd":"#e3b76b",fillColor:x.river_monitoring_enabled?"#39b978":"#d69a3b",fillOpacity:.9,weight:2}).bindPopup('<b>'+title+'</b><br>Tahap: '+esc(stageLabel(x.public_stage))+'<br>Koordinat: '+lat.toFixed(6)+', '+lon.toFixed(6)+'<br>Ketelitian: '+esc(x.coordinate_precision)+'<br>Verifikasi lapangan: '+(x.field_verified?"Ya":"Belum"));
+   marker.addTo(pins);bounds.push([lat,lon]);
+  });
+  if(bounds.length>1)map.fitBounds(bounds,{padding:[24,24]});else if(bounds.length)map.setView(bounds[0],15);
+  document.getElementById("mapNote").textContent="Titik tanpa GPS tidak ditampilkan. Koordinat approximate belum diverifikasi di lapangan.";
+  const {data:levels,error:levelError}=await client.from("river_watch_public_status").select("location_code,location_name,water_level_cm,observed_status,observed_at,freshness_status").order("location_code");
+  if(levelError){levelBody.innerHTML='<tr><td colspan="4">Gagal membaca pengukuran: '+esc(levelError.message)+'</td></tr>';return;}
+  levelBody.innerHTML=levels&&levels.length?levels.map(x=>'<tr><td>'+esc(x.location_code+" · "+x.location_name)+'</td><td><b>'+(x.water_level_cm==null?"—":Number(x.water_level_cm).toLocaleString("id-ID")+" cm")+'</b></td><td>'+esc(x.freshness_status==="current"?"Terkini":x.freshness_status==="delayed"?"Terlambat":"Tidak tersedia")+'</td><td>'+esc(x.observed_at?new Date(x.observed_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"}):"Belum ada pengukuran")+'</td></tr>').join(""):'<tr><td colspan="4">Belum ada stasiun monitoring aktif.</td></tr>';
+ }
+ document.getElementById("refresh").addEventListener("click",()=>load().catch(e=>{document.getElementById("mapNote").textContent="Gagal memuat: "+e.message;}));
+ load().catch(e=>{document.getElementById("mapNote").textContent="Gagal memuat registry: "+e.message;});
+})();
+</script>
+</body></html>
