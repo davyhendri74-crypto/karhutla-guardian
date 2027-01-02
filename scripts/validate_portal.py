@@ -74,6 +74,17 @@ if missing:
     fail("missing required portal elements: " + ", ".join(missing))
 if "quality" not in parser.nav_targets or "quality" not in parser.sections:
     fail("quality and evidence intelligence page must be reachable from navigation")
+if "riverwatch" not in parser.nav_targets or "riverwatch" not in parser.sections:
+    fail("River Watch page must be reachable from navigation")
+
+NETWORK = ROOT / "portal" / "river-watch-network.html"
+if not NETWORK.exists():
+    fail("River Watch network dashboard is missing")
+network_html = NETWORK.read_text(encoding="utf-8")
+for marker in ("river_watch_network_registry_public", "river_watch_public_status", "stationCount", "verifiedCount"):
+    if marker not in network_html:
+        fail("River Watch network dashboard missing integration marker: " + marker)
+
 if "Build 0.14.0" not in html:
     fail("portal build version is stale; expected Build 0.14.0")
 for marker in ['MAX_LOCAL_REPORTS=500', 'Number(lat)<-90', 'Number(lon)>180', 'Penyimpanan browser penuh atau diblokir', 'Bukan laporan server', 'clearReportsBtn', 'localStorage.removeItem(KEY)', 'Ekspor cadangan sebelum menghapus']:
